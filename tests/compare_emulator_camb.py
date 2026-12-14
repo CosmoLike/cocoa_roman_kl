@@ -182,6 +182,8 @@ def main(
     )
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--configuration", default=None)
+    parser.add_argument("--benchmark-root", type=Path,
+                        help="Run-local copy of tests/fisher_reference")
     parser.add_argument(
         "--probe",
         choices=("shear", "3x2pt"),
@@ -282,7 +284,8 @@ def main(
     args = parser.parse_args()
     if args.ladder and args.validate_fisher_steps:
         parser.error("--ladder belongs to the cheap screen, not --validate-fisher-steps.")
-    benchmark = project / "tests/fisher_reference"
+    benchmark = (args.benchmark_root.resolve() if args.benchmark_root is not None
+                 else project / "tests/fisher_reference")
     if "3x2pt" == args.probe:
         benchmark /= "3x2pt"
     benchmark_yaml = benchmark / "benchmark.yaml"

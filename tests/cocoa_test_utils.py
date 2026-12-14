@@ -43,9 +43,6 @@ import sys
 # the tests work no matter which directory pytest is launched from
 # (__file__ is this module's own path; dirname strips the file name).
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
-FROZEN_DIR = os.path.join(TESTS_DIR, "frozen")
-MANIFEST_FILE = os.path.join(TESTS_DIR, "manifest_sha256.json")
-REFERENCE_FILE = os.path.join(FROZEN_DIR, "reference_chi2.json")
 
 # ---- the shared machinery ---------------------------------------------------
 
@@ -67,6 +64,13 @@ _CORE_DIR = os.path.abspath(
 if _CORE_DIR not in sys.path:
     sys.path.insert(0, _CORE_DIR)
 import shared_test_units as _cct
+from shared_test_units import baseline_yamls as _cct_baseline
+FROZEN_DIR = _cct_baseline.test_output(tests_dir=TESTS_DIR, relative="frozen")
+MANIFEST_FILE = _cct_baseline.test_output(
+    tests_dir=TESTS_DIR,
+    relative="manifest_sha256.json",
+)
+REFERENCE_FILE = os.path.join(FROZEN_DIR, "reference_chi2.json")
 # shared_test_units.suites holds the factories that build whole shared
 # test classes bound to this module; the project's test files assign
 # their return values to the module-level names pytest collects

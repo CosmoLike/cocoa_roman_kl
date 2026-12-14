@@ -96,35 +96,22 @@ import cosmolike_roman_kl_interface as ci
 COSMOLIKE_OMP_THREADS = int(os.environ.get("OMP_NUM_THREADS", 1))
 
 def with_omp_threads(fn):
-    """Wrap a likelihood method so it first restores cosmolike's thread count.
+    """Restore the CosmoLike OpenMP team before a likelihood call.
 
-    cosmolike's hot loops are OpenMP parallel regions, whose team size is
-    what omp_get_max_threads() returns at that moment. That value starts
-    as OMP_NUM_THREADS, but some Python libraries call
-    omp_set_num_threads(1) without saying so, which lowers it for the
-    process and leaves every later cosmolike region on one core. The
-    returned wrapper calls ci.set_omp_threads(COSMOLIKE_OMP_THREADS) and
-    then runs the method.
-
-    It is used as a decorator: @with_omp_threads written above a def
-    replaces that method by with_omp_threads(method). functools.wraps
-    copies the method's name and docstring onto the wrapper, so error
-    messages and help() still show the original.
-
-    Arguments:
-      fn = the method to wrap (any callable).
-
-    Returns:
-      wrapper, a function that takes the same arguments as fn and
-      returns what fn returns.
+    The wrapper normally uses the count set when the module loaded.
+    The thread check can override it on one likelihood instance without
+    reducing the team used by CAMB. The returned function passes the
+    arguments and result through unchanged.
     """
     @functools.wraps(fn)
     def wrapper(
+        self,
         *args,  # positional arguments passed to the decorated method
         **kwargs,  # keyword arguments passed to the decorated method
     ):
-        ci.set_omp_threads(COSMOLIKE_OMP_THREADS)
-        return fn(*args, **kwargs)
+        count = getattr(self, "_cosmolike_omp_threads", COSMOLIKE_OMP_THREADS)
+        ci.set_omp_threads(n=count)
+        return fn(self, *args, **kwargs)
     return wrapper
 
 # Prefix of every nuisance-parameter name of this project: ROMAN_KL_M1 is
@@ -256,6 +243,24 @@ class _cosmolike_prototype_base(DataSetLikelihood):
           "integer",
           zref,
       )
+    kref = getattr(self, "pk_k_refinement", 1)
+    if not (float(kref) == int(kref) and 1 <= int(kref)):
+      raise LoggedError(
+          self.log,
+          "pk_k_refinement = %s: must be a positive integer",
+          kref,
+      )
+    refinement = {}
+    for key in ("fastpt_refinement", "lensing_efficiency_refinement"):
+      value = getattr(self, key, 1)
+      if not (float(value) == int(value) and 1 <= int(value) <= 16):
+        raise LoggedError(
+            self.log,
+            "%s = %s: must be an integer from 1 to 16",
+            key,
+            value,
+        )
+      refinement[key] = int(value)
     m = int(min(2**np.ceil(np.log2(max(1.0, self.accuracyboost))), 16))
     m = m*int(zref)
     self.z_interp_2D = np.concatenate(
@@ -305,7 +310,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.log10k_interp_2D = np.linspace(
         -4.99,
         2.0,
-        int(1250+250*self.accuracyboost),
+        (int(1250+250*self.accuracyboost)-1)*int(kref)+1,
     )
     self.len_log10k_interp_2D = len(self.log10k_interp_2D)
     # ------------------------------------------------------------------------
@@ -382,6 +387,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
             "internal_accuracyboost",
             1.0,
         )),
+    )
+
+    ci.init_fastpt_refinement(refinement=refinement["fastpt_refinement"])
+    ci.init_lensing_efficiency_refinement(
+        refinement=refinement["lensing_efficiency_refinement"],
     )
 
     # the chi grid of the non-Limber FFTLog integrals, refined on top of

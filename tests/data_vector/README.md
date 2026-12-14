@@ -53,7 +53,9 @@ This guide records what Roman KL runs and what it measured.
 # Table of contents
 
 1. [Running the tests](#run_tests)
-    1. [Running the tests on a cluster](#hpc_mpi_accuracy)
+    1. [End-to-end run](#end_to_end)
+    2. [Numerical selections](#numerical_selections)
+    3. [Cluster appendix](#hpc_mpi_accuracy)
 2. [The tests](#the_tests)
     1. [CAMB settings of the checks](#camb_baseline)
     2. [The CFASTPT vs FASTPT comparison](#cfastpt_fastpt)
@@ -150,80 +152,105 @@ above also runs the standalone and parameterized tests.
 python -m unittest discover -s projects/roman_kl/tests/data_vector -v
 ```
 
-### Running the tests on a cluster <a name="hpc_mpi_accuracy"></a>
+### Run the end-to-end tests <a name="end_to_end"></a>
 
-Use Bash in the main `Cocoa/` directory with Cocoa activated
-(`source start_cocoa.sh`). Submit one job:
-
-```bash
-sbatch projects/roman_kl/tests/data_vector/run_uofa.sbatch
-```
-
-The [SLURM script](run_uofa.sbatch) is an example for the UofA cluster.
-It requests one exclusive 96-core node and runs these stages:
-
-- the ordinary data-vector tests with four OpenMP threads, without the
-  duplicate native integration class;
-- the native integration scan with 12 MPI ranks × 8 threads;
-- the timed cost grid with 12 ranks × 4 threads;
-- the refinement with 2 ranks × 4 threads.
-
-Every rank uses one BLAS thread. The 12-rank cost grid uses 48 of the
-allocated cores. This placement is conservative until the core binding
-on UofA is checked. The refinement uses the native selection saved by
-the same job.
-
-Results go to new folders under
-`projects/roman_kl/chains/mpi_accuracy/$SLURM_JOB_ID/`. The files
-`core_suite.rc`, `cost_base/complete.rc` and `cost_refined/complete.rc`
-mark completed stages. The SLURM log name contains the job ID.
-
-> [!NOTE]
-> A project lock file (an advisory lock) stops a second submission of
-> this script while one runs. Ordinary pytest can write to the default
-> project files, so do not run pytest by hand while this job runs.
-
-The script redraws the native integration figure from
-`$run_dir/native` and passes
-`$run_dir/native/native_integration_selection.txt` to the refinement
-stage. To redraw the figures after the job, replace `JOB_ID` in the
-commands below with the ID that `sbatch` prints.
-
-**Step 1:** Redraw the native integration figure.
+From the activated `Cocoa/` directory, use the thread settings above.
+Set `COCOA_RANKS` to the number of MPI processes. The [input check](check_end_to_end.sh)
+checks the scripts and the survey inputs without running the accuracy scans.
 
 ```bash
-python projects/roman_kl/tests/data_vector/test_accuracy.py --redraw-native projects/roman_kl/chains/mpi_accuracy/JOB_ID/native
+source projects/roman_kl/tests/data_vector/check_end_to_end.sh
 ```
 
-**Step 2:** Redraw the refined cost figure.
+The [end-to-end script](run_end_to_end.sh) runs the numerical checks,
+the frozen regression and the hybrid-emulator comparison. This command also
+recomputes the Fisher summaries and runs the FoM convergence checks.
 
 ```bash
-python projects/roman_kl/tests/data_vector/test_accuracy.py diagnose --replot projects/roman_kl/chains/mpi_accuracy/JOB_ID/cost_refined
+source projects/roman_kl/tests/data_vector/run_end_to_end.sh --with-fisher
 ```
 
-The script names no account or partition. If your cluster requires
-them, pass them as `sbatch` options. The job requests four hours of
-scheduler time. The goal is under one hour on a 96-core node. No run
-has measured this runtime.
+Omit `--with-fisher` to use saved Fisher inputs and skip the FoM screens.
+The [covariance tests](../covariance/README.md) have a separate runner.
+They hold the data-vector derivatives fixed and vary the covariance.
 
-The job also runs the standard FoM screens and the bounded Fisher
-contour calibrations for cosmic shear and 3×2pt. The FoM (figure of
-merit) measures how tightly a forecast constrains a pair of parameters.
-A bounded Fisher sample is a set of Gaussian draws from the Fisher
-forecast, kept inside the prior bounds.
+### What the numerical selections measure <a name="numerical_selections"></a>
 
-The FoM screens and the contour calibrations write to separate new
-folders, because the standard FoM and the contour benchmark can use
-different fiducials. Cosmic shear uses seven MPI ranks and 3×2pt uses
-five, with four OpenMP threads per rank. These placements are examples
-for UofA, not measured scaling results. At the end, the job redraws the
-refined cost figure from its saved record.
+The checks use **kinematic shear, 2×2pt and 3×2pt band powers**.
+The production galaxy clustering calculation uses SVD rank 2 through
+multipole 4000. Galaxy–shear uses FKEM through multipole 225. The
+diagnostic matches the multipole limits of the two clustering methods
+when measuring the SVD approximation. It preserves the production limits
+for the ordinary prediction.
 
-> [!NOTE]
-> The script does not run every standalone diagnostic in this guide.
-> Run the E5 emulator comparison and the N-random-models regeneration
-> separately, with the commands under [E5](#emulator_running) and
-> [N-random-models plots](#nmodels_figure).
+The additional TATT tests use the project's specified alignment amplitudes
+for coordinates fixed by the example. A fixed TATT coefficient tests the
+model response at that value. It does not measure a forecast marginalized
+over that coefficient.
+
+**Which points set the accuracy?** Each probe uses 25 focused points and
+25 broad points. The focused draws vary cosmology and nuisance parameters
+near the Fisher center. The broad draws range across the prior. The prior
+cuts apply to both sets. A 2×2pt diagnostic uses the 3×2pt controls and
+its own masked data vector. No separate 2×2pt Fisher calculation is needed.
+
+When a matching Fisher matrix is unavailable, `points.json` identifies the
+source of the proposal, any shift of its center and the nuisance parameters
+drawn from their priors. Its contours then describe how the points were
+chosen. They do not measure the forecast of a different likelihood.
+
+**How are the settings compared?** For a prediction difference $`\delta d`$
+and the inverse covariance $`P`$ on the retained rows, the test computes
+$`\Delta\chi^2=\delta d^\mathsf{T}P\delta d`$. A focused point passes
+when the result is strictly below 0.2. The [numerical runner](run_numerical_accuracy.sh)
+keeps the same points across trials and gathers them in their original order.
+
+| Question | What changes | Where to read the result |
+| --- | --- | --- |
+| Which observable is sensitive to integration? | One local multiplier changes at a time. Other blocks must keep their original predictions in the block check. | `blocks.json` and `grid_selection.json` |
+| Is Limber accurate enough? | Compare Limber with a low-multipole non-Limber calculation for galaxy clustering and galaxy–shear where present. The cluster cases also test cluster clustering and cluster–galaxy clustering separately. Only galaxy clustering uses the SVD comparison. | `projection_checks.json` |
+| Is the target accurate enough? | Compare the reference prediction with a second, more finely sampled prediction at the same physical point. This measures how much the target itself moved. | `distances.json`, `reference_to_finer` |
+| Is the MCMC setting accurate enough? | Compare each candidate with the more finely sampled prediction. Report focused and broad errors separately. | `results.json` and `accuracy.png` |
+| What does the improvement cost? | Pair the baseline and candidate on the same MPI rank for each timing point. Measure CosmoLike and CAMB separately. | `table1_paired.md` in the run's `tests/data_vector/survey_accuracy/` folder |
+
+The grid test reuses CAMB predictions when only the native calculation
+changes. It measures the ordinary and doubled resolutions against ×4 and
+×8. The two reference predictions must also agree. The full-setting
+comparison checks the combined choices. It measures paired costs after
+warm-up on ten changing points per configuration. A higher setting must
+improve the focused or broad median by at least 0.1 and cost less than 10%
+extra or less than 0.01 s extra in each component to replace a passing base.
+Broad errors guide the postprocessing setting used to reweight chains.
+
+For a w₀wₐ MCMC example, the first candidate uses the matching ΛCDM
+selection. The separate native postprocessing calculation keeps the CAMB
+options fixed. It records the wavenumber range that CosmoLike requests
+from CAMB, since changing a native control can extend that range.
+The combined postprocessing calculation checks both sets of controls
+against the same more finely sampled prediction. See
+`native_postprocessing.json` and `combined_postprocessing.json`.
+
+The [N-random-models check](run_nmodels.sh) uses 25 focused and 50 broad
+points. The [quadratic-bias comparison](run_bias_study.sh) checks the
+clustering approximation separately. The additional quadratic-bias coordinates come from their own uniform priors. The focused region applies to the original survey coordinates.
+
+### Reading the run
+
+The runner prints the folder under `projects/roman_kl/chains/data_vector_tests/`.
+`summary.txt` lists the git commits, exit status and seconds for each step.
+`logs/<step>.log` contains the full output. The numerical records above
+are under `tests/data_vector/survey_accuracy/<probe>/`. The paired timing
+files belong to the run. They are never used as inputs from another run.
+
+Replace `RUN_FOLDER` with the printed path to continue an interrupted run.
+
+```bash
+source projects/roman_kl/tests/data_vector/run_end_to_end.sh --resume RUN_FOLDER --with-fisher
+```
+
+Selections change the run's YAML copies. `recommended_settings.tsv` lists
+differences from the baseline. [Publication](publish_run.sh) is a separate
+developer step after reviewing a finished run.
 
 ## The tests <a name="the_tests"></a>
 
@@ -2118,3 +2145,12 @@ The command evaluates each feedback model once, writes its vector and
 dataset file under `frozen/data/`, and updates the checksums in the
 manifest. Review the printed $`\chi^2`$ values of both steps before
 you commit them. They become the references of the tests.
+
+## Appendix · Running the tests on a cluster <a name="hpc_mpi_accuracy"></a>
+
+The [SLURM script](run_uofa.sbatch) runs the same end-to-end checks on a
+University of Arizona node. Submit it from the activated `Cocoa/` directory.
+
+```bash
+sbatch projects/roman_kl/tests/data_vector/run_uofa.sbatch --with-fisher
+```

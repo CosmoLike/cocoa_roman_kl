@@ -20,6 +20,7 @@ this project's harness (its fastpt_masks tuple).
 
 import os
 import sys
+import pytest
 
 # The tests folder is not a package; put it on the import path so the
 # project shim resolves no matter where pytest was launched from (the
@@ -41,6 +42,12 @@ def pytest_addoption(parser):
       nothing; the options become readable through config.getoption.
     """
     u._cct.conftest_addoption(parser, u._H.fastpt_masks)
+    parser.addoption("--mpi-classes", action="store_true",
+                     help="Distribute whole fiducial test classes over MPI ranks")
+    parser.addoption("--mpi-fastpt", action="store_true",
+                     help="Distribute FAST-PT probes and alignment points")
+    parser.addoption("--mpi-nmodels", action="store_true",
+                     help="Distribute N-models parameter points over MPI ranks")
 
 
 def pytest_configure(config):
@@ -60,3 +67,21 @@ def pytest_configure(config):
       nothing; the environment of this process gains the variables.
     """
     u._cct.conftest_configure(config)
+    modes = ("--mpi-classes", "--mpi-fastpt", "--mpi-nmodels")
+    if 1 < sum(config.getoption(mode) for mode in modes):
+        raise pytest.UsageError("Choose one MPI work distribution.")
+    if config.getoption("--mpi-fastpt") or config.getoption("--mpi-nmodels"):
+        from mpi4py import MPI
+        if config.getoption("--mpi-nmodels"):
+            u.NMODELS_COMM = MPI.COMM_WORLD
+        else:
+            u.FASTPT_COMM = MPI.COMM_WORLD
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config, items):
+    """Keep each selected class and its shared fixture on one MPI rank."""
+    if config.getoption("--mpi-classes"):
+        from mpi4py import MPI
+        from shared_test_units.mpi_pytest import distribute_classes
+        distribute_classes(config=config, items=items, comm=MPI.COMM_WORLD)
