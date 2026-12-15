@@ -54,6 +54,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
+from shared_test_units.worker_process import run_worker
 import numpy as np
 import pytest
 import shared_test_units as cct
@@ -146,12 +147,15 @@ class TestAccuracyBoundaries(unittest.TestCase):
         project interface.
         """
         from pathlib import Path
-        import subprocess
 
         interface = Path(__file__).resolve().parents[2] / "interface"
         code = (
             "import sys\n"
             "sys.path.insert(0, sys.argv[1])\n"
+            "from pathlib import Path\n"
+            "sys.path.insert(0, str(Path(sys.argv[1]).resolve().parents[2] "
+            "/ 'external_modules/code/cosmolike_core'))\n"
+            "from shared_test_units.worker_process import RANK_CPUS\n"
             "import cosmolike_roman_kl_interface as ci\n"
             "ci.initial_setup()\n"
             "ci.init_accuracy_boost(accuracy_boost=1.0, "
@@ -172,7 +176,7 @@ class TestAccuracyBoundaries(unittest.TestCase):
             -127,
         ):
             with self.subTest(level=level):
-                result = subprocess.run(
+                result = run_worker(
                     args=[
                         sys.executable,
                         "-c",
