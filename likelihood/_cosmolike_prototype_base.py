@@ -151,9 +151,9 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     init sequence that the notebook wrappers copy.
 
     Arguments:
-      probe = the probe combination: "xi" (cosmic shear alone; the name
-              comes from the real-space correlation functions xi_+/-, here
-              it selects C_l^ss), "xi_ggl", "xi_gg", "2x2pt" or "3x2pt".
+      probe = the probe combination: "xi" (cosmic shear alone; the name comes from
+              the real-space correlation functions xi_+/-, here it selects C_l^ss),
+              "xi_ggl", "xi_gg", "2x2pt" or "3x2pt".
 
     Returns:
       nothing; sets attributes of self and the C global state behind ci.
@@ -1091,8 +1091,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         (yaml option cold_power: eisenstein_hu).
 
     Arguments:
-      lnPL = ln P_lin [(Mpc/h)^3], flattened as set_cosmology's
-             lnP_linear (Fortran order: k index slow, z index fast)
+      lnPL = ln P_lin [(Mpc/h)^3], flattened as set_cosmology's lnP_linear (Fortran
+             order: k index slow, z index fast)
       h    = H0/100
 
     Returns:
@@ -1256,8 +1256,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Every unmasked entry enters: no data compression is applied.
 
     Arguments:
-      datavector = theory vector at full length (masked entries included;
-                   their values are ignored), as get_datavector returns it.
+      datavector = theory vector at full length (masked entries included; their
+                   values are ignored), as get_datavector returns it.
 
     Returns:
       ln L as a float, without the constant normalization term.

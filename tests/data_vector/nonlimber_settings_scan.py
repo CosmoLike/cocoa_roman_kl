@@ -231,8 +231,8 @@ def vector_reader(model):
     """Return what the scan needs to read and score the data vector.
 
     Arguments:
-      model = the Cobaya model (unused here; the harness functions read the
-              compiled interface directly).
+      model = the Cobaya model (unused here; the harness functions read the compiled
+              interface directly).
 
     Returns:
       (ci, read_vector, precision, space): the compiled interface; a
@@ -397,9 +397,8 @@ def read_shipped_values(likelihood_name):
     """Read the cap and the tolerances the likelihood class yaml ships.
 
     Arguments:
-      likelihood_name = the Cobaya likelihood name, e.g.
-                        "roman_kl.combo_3x2pt"; its class yaml is
-                        likelihood/combo_3x2pt.yaml.
+      likelihood_name = the Cobaya likelihood name, e.g. "roman_kl.combo_3x2pt"; its class
+                        yaml is likelihood/combo_3x2pt.yaml.
 
     Returns:
       (values, path): {key: value} for SHIPPED_KEYS, and the yaml path
@@ -433,9 +432,9 @@ def build_settings(space):
     """List the scanned settings, the reference included.
 
     Arguments:
-      space = "real" or "fourier", the space of the scored data vector.
-              Fourier-space vectors never take the early exit, so there the
-              only tolerance pair is the reference pair.
+      space = "real" or "fourier", the space of the scored data vector. Fourier-space
+              vectors never take the early exit, so there the only tolerance pair is the
+              reference pair.
 
     Returns:
       (settings, reference_index): a list of dictionaries {"cap", "gs_tol",
@@ -476,8 +475,8 @@ def apply_setting(
 
     Arguments:
       ci      = the project's compiled interface.
-      setting = {"cap": lmax_nonlimber, "gs_tol": gamma_t tolerance,
-                 "gg_tol": w(theta) tolerance}.
+      setting = {"cap": lmax_nonlimber, "gs_tol": gamma_t tolerance, "gg_tol": w(theta)
+                tolerance}.
 
     Returns:
       nothing; cosmolike's global settings change.
@@ -518,16 +517,17 @@ def scan_point(
     Arguments:
       model           = the Cobaya model of the example.
       ci              = the project's compiled interface.
-      read_vector     = zero-argument function returning the masked theory
-                        vector of the cosmology loaded in cosmolike.
+      read_vector     = zero-argument function returning the masked theory vector of the
+                        cosmology loaded in cosmolike.
       precision       = (n, n) masked inverse covariance.
       point           = {sampled name: value}.
+
       settings        = the list of build_settings.
       reference_index = position of the reference in settings.
       production      = the likelihood's own setting.
-      rotation        = position of the first timed setting; rotating it
-                        from point to point spreads any order effect over
-                        all settings.
+
+      rotation        = position of the first timed setting; rotating it from point to point
+                        spreads any order effect over all settings.
       threads         = OpenMP threads of the timed calls.
       warm_up         = True runs one untimed pass over the settings first.
 
@@ -712,9 +712,8 @@ def compared_keys(
 
     Arguments:
       space             = "real" or "fourier".
-      likelihood_values = the recorded likelihood settings; their
-                          adopt_limber_gg and adopt_limber_gs say which
-                          tolerance is in use.
+      likelihood_values = the recorded likelihood settings; their adopt_limber_gg and
+                          adopt_limber_gs say which tolerance is in use.
 
     Returns:
       (keys, notes): the SHIPPED_KEYS the check compares, and one sentence
@@ -771,16 +770,16 @@ def write_record(
     """Print the table and write it to the selected output path.
 
     Arguments:
-      header          = list of header lines (settings of the run).
       settings        = the list of build_settings.
-      in_use          = list of (gg, gs) tolerances in use per setting (they
-                        differ from the settings above accuracyboost 1), or
-                        None in Fourier space.
+      in_use          = list of (gg, gs) tolerances in use per setting (they differ from the
+                        settings above accuracyboost 1), or None in Fourier space.
       deltas          = (n_points, n_settings) delta chi2.
       seconds         = (n_points, n_settings) time per evaluation [s].
       held            = (n_points,) boolean held flags.
       selection       = the return value of choose_setting.
       reference_index = position of the reference in settings.
+
+      header          = list of header lines (settings of the run).
       footer          = list of lines after the table.
 
     Returns:
@@ -885,13 +884,13 @@ def scan_local_points(
     OpenMP maximum and the transfer accuracy, k range and N_eff from CAMB.
 
     Arguments:
-      model, ci, read_vector, precision, settings, reference_index,
-      production, threads = as in scan_point.
-      points       = all stored points; this process takes every size-th
-                     one starting at rank.
+      model, ci, read_vector, precision, settings, reference_index, production, threads = as
+          in scan_point.
+      points       = all stored points; this process takes every size-th one starting at
+                     rank.
       rank, size   = the MPI rank and the number of processes.
-      camb_physics = dict of source CAMB settings; the applied transfer settings
-                     and N_eff are added under "runtime".
+      camb_physics = dict of source CAMB settings; the applied transfer settings and N_eff
+                     are added under "runtime".
 
     Returns:
       {point index: (deltas, seconds, predictions)} for this process's points.
@@ -982,21 +981,23 @@ def summarize_scan(
     """Assemble the results, choose the setting, write the record.
 
     Arguments:
-      gathered        = results, optional error, effective CAMB settings and
-                        precision digest from each process. Each point carries
-                        its distances, timings and masked predictions.
+      gathered        = results, optional error, effective CAMB settings and precision
+                        digest from each process. Each point carries its distances, timings
+                        and masked predictions.
       inputs          = the return value of load_scan_inputs.
       settings        = the list of build_settings.
       reference_index = position of the reference in settings.
-      in_use          = list of (gg, gs) tolerances in use per setting, or
-                        None in Fourier space.
+      in_use          = list of (gg, gs) tolerances in use per setting, or None in Fourier
+                        space.
+
       recorded        = the likelihood settings the example runs with.
       space           = "real" or "fourier".
       shipped         = {key: value} of the class yaml.
       class_yaml      = the class yaml path, relative to the project.
+      camb_physics    = dict of checked CAMB settings of this process.
+
       threads         = OpenMP threads per process.
       size            = number of processes.
-      camb_physics    = dict of checked CAMB settings of this process.
 
     Returns:
       0 when the class yaml ships the chosen values, 1 otherwise.

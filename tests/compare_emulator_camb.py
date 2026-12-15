@@ -107,11 +107,11 @@ def fisher_calibration_columns(
 
     Arguments:
       model      = the initialized Cobaya model.
-      likelihood = its project likelihood (source_ntomo source bins,
-                   ncl multipole bins per pair).
+      likelihood = its project likelihood (source_ntomo source bins, ncl multipole bins
+                   per pair).
       center     = the sampled parameter values of the fiducial point.
-      steps      = {name: absolute step} of the differentiated parameters;
-                   only calibration names present here get a column.
+      steps      = {name: absolute step} of the differentiated parameters; only
+                   calibration names present here get a column.
       mpi_comm   = not used; the shared driver does not pass it.
 
     Returns:
@@ -169,8 +169,8 @@ def main(
     3x2pt focused table also satisfies the candidate emulator’s support.
 
     Arguments:
-      fisher = True for the FoM convergence test, False (default) for the
-               emulator comparison.
+      fisher = True for the FoM convergence test, False for the emulator comparison
+               (default: False).
 
     Returns:
       nothing; the process exits with status 0 when every requested

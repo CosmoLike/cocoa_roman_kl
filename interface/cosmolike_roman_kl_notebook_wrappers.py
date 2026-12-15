@@ -390,12 +390,10 @@ def init_cosmolike(
 
     Arguments:
       CLprobe   = "xi" (cosmic shear: the shared code's name, from the
-                  real-space xi_+/-, selects C_ss here), "2x2pt",
-                  "3x2pt", ..., or None to skip init_probes for a
-                  plotting-only session.
-      with_data = True also loads covariance, mask and data vector,
-                  which get_chi2, get_dv and compute_probes need; it
-                  requires CLprobe.
+                  real-space xi_+/-, selects C_ss here), "2x2pt", "3x2pt", ...,
+                  or None to skip init_probes for a plotting-only session.
+      with_data = True also loads covariance, mask and data vector, which
+                  get_chi2, get_dv and compute_probes need; it requires CLprobe.
 
     Returns:
       the parsed IniFile, for notebooks that read extra entries.
@@ -1723,20 +1721,20 @@ def get_dv(
     init_cosmolike(CLprobe="xi", with_data=True).
 
     Arguments:
-      param = 1D float array in the FISHER_PARAM_NAMES layout, or None
-              for the fiducial vector.
-      AccuracyBoost = one overall accuracy multiplier, applied once.
-              CosmoLike's table boost becomes AccuracyBoost (the
-              CosmoLike-only CLAccuracyBoost stays 1.0), and the same
-              factor refines the redshift and k grids of the CAMB power
-              spectra handed to CosmoLike. The configured CAMB boost is
-              multiplied by 1 + (AccuracyBoost - 1)/3, and
-              get_camb_cosmology raises CAMB's kmax and k_per_logint with
-              it. The native integration level becomes
-              int(abs(3*(AccuracyBoost - 1))), so AccuracyBoost = 1 keeps
-              level 0. The Fourier multipole bins and the non-Limber cap
-              keep their initialization settings. Inside fisher_accuracy,
-              use 1.0 and supply the CAMB and native controls separately.
+      param         = 1D float array in the FISHER_PARAM_NAMES layout, or None
+                      for the fiducial vector.
+      AccuracyBoost = one overall accuracy multiplier, applied once. CosmoLike's
+                      table boost becomes AccuracyBoost (the CosmoLike-only
+                      CLAccuracyBoost stays 1.0), and the same factor refines
+                      the redshift and k grids of the CAMB power spectra handed
+                      to CosmoLike. The configured CAMB boost is multiplied by 1
+                      + (AccuracyBoost - 1)/3, and get_camb_cosmology raises
+                      CAMB's kmax and k_per_logint with it. The native
+                      integration level becomes int(abs(3*(AccuracyBoost - 1))),
+                      so AccuracyBoost = 1 keeps level 0. The Fourier multipole
+                      bins and the non-Limber cap keep their initialization
+                      settings. Inside fisher_accuracy, use 1.0 and supply the
+                      CAMB and native controls separately.
 
     Returns:
       1D float64 array: the masked data vector (zeros where the mask
@@ -1803,10 +1801,11 @@ def get_ddv(
     step of one tenth of its individual prior width.
 
     Arguments:
-      index = position of the parameter in the FISHER_PARAM_NAMES layout.
-      h     = relative step (0.02 = two percent; absolute when the
-              fiducial value is zero).
-      CV    = fiducial parameter vector, or None for FISHER_PARAM_FID.
+      index         = position of the parameter in the FISHER_PARAM_NAMES
+                      layout.
+      h             = relative step (0.02 = two percent; absolute when the
+                      fiducial value is zero).
+      CV            = fiducial parameter vector, or None for FISHER_PARAM_FID.
       AccuracyBoost = forwarded to every get_dv evaluation.
 
     Returns:
@@ -1841,14 +1840,14 @@ def get_Fisher(
     when not passed, so init_cosmolike with data must have run).
 
     Arguments:
-      CV     = fiducial parameter vector, or None for FISHER_PARAM_FID.
-      h      = relative derivative step (see get_ddv).
+      CV            = fiducial parameter vector, or None for FISHER_PARAM_FID.
+      h             = relative derivative step (see get_ddv).
       AccuracyBoost = forwarded to every data-vector evaluation.
-      ddv    = derivative function, or None for get_ddv.
-      priors = {index: (mean, sigma)}, or None for
-               FISHER_GAUSSIAN_PRIORS.
-      invcov = inverse covariance of the masked data vector, or None
-               for ci.get_inv_cov_masked().
+      ddv           = derivative function, or None for get_ddv.
+      priors        = {index: (mean, sigma)}, or None for
+                      FISHER_GAUSSIAN_PRIORS.
+      invcov        = inverse covariance of the masked data vector, or None for
+                      ci.get_inv_cov_masked().
 
     Returns:
       the Fisher matrix, an (n_params, n_params) array.
@@ -1885,8 +1884,7 @@ def get_ddv_dkit(
 
     Arguments:
       index, CV, AccuracyBoost = as in get_ddv.
-      min_samples, fallback_mode = forwarded to derivkit (see
-               cnu.get_ddv_dkit).
+      min_samples, fallback_mode = forwarded to derivkit (see cnu.get_ddv_dkit).
 
     Returns:
       1D array, d(masked data vector)/d(parameter).
@@ -2001,10 +1999,10 @@ def get_baryon_suppression(
 
     Arguments:
       theory_options = bfmt options dict, e.g. {"baryon_model": 2}.
-      point   = {parameter name: value} for the method's feedback
-                parameters, fixed in the model.
-      z_grid  = redshifts of the evaluation grid.
-      log10k_grid = log10 of the wavenumbers, read as k in 1/Mpc.
+      point          = {parameter name: value} for the method's feedback
+                       parameters, fixed in the model.
+      z_grid         = redshifts of the evaluation grid.
+      log10k_grid    = log10 of the wavenumbers, read as k in 1/Mpc.
 
     Returns:
       {z: 1D S array over k}, one entry per z_grid value.
@@ -2076,9 +2074,9 @@ def compute_probes(sup=None):
     Requires init_cosmolike(CLprobe="xi", with_data=True).
 
     Arguments:
-      sup = None for the prediction without feedback, or the suppression
-            {z: S array over k} that get_baryon_suppression returns on
-            this function's own z_grid and log10k_grid.
+      sup = None for the prediction without feedback, or the suppression {z: S
+            array over k} that get_baryon_suppression returns on this function's
+            own z_grid and log10k_grid.
 
     Returns:
       dict with

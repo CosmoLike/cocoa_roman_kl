@@ -53,15 +53,17 @@ def configuration(
     normalized); the number densities below fix the counts.
 
     Arguments:
-        accuracy_boost = None keeps the accuracy_boost of default.yaml;
-            1, 2, 4 or 8 refines interpolation tables and cutoffs.
-        gaussian = None, or a mapping that chooses the spectra of the
-            Gaussian covariance: nonlimber (bool), ia ("none", "NLA" or
-            "TATT") and the amplitudes A1, A2, B_TA (gaussian_model checks
-            and expands it; see "Choosing the Gaussian spectra" in
-            covariance/README.md).
+        accuracy_boost       = None keeps the accuracy_boost of default.yaml;
+                               1, 2, 4 or 8 refines interpolation tables and
+                               cutoffs.
+        gaussian             = None, or a mapping that chooses the spectra of
+                               the Gaussian covariance: nonlimber (bool), ia
+                               ("none", "NLA" or "TATT") and the amplitudes
+                               A1, A2, B_TA (gaussian_model checks and expands
+                               it; see "Choosing the Gaussian spectra" in
+                               covariance/README.md).
         **accuracy_overrides = other default.yaml controls by name, for
-            example integration_accuracy=1.
+                               example integration_accuracy=1.
 
     Returns:
         a dict: cosmology, redshift files and their conventions, excluded
@@ -208,7 +210,7 @@ def initialize(
 
     Arguments:
         interface = the imported cosmolike_roman_kl_interface module.
-        settings = the mapping returned by configuration().
+        settings  = the mapping returned by configuration().
 
     Returns:
         a dict of the CAMB tables handed to the interface (the
@@ -237,17 +239,18 @@ def compute(
 
     Arguments:
         interface = the compiled interface after initialize().
-        settings = the mapping returned by configuration().
-        space = "real" (angular bins, theta_edges_arcmin) or "fourier"
-            (the integer multipole bands; the layout of the likelihood).
-        rows = None for every measured row, or an int32 array [n_rows, 3]
-            of (observable type, bin A, bin B) to compute a subset; the
-            internal cross spectra are always complete.
-        progress = None, or a function called as progress(stage,
-            elapsed_seconds) while the calculation runs.
-        backend = None to use the notebook wrappers, or
-            interface.covariance to call the production C++ bindings
-            directly (what compute_covariance.py does).
+        settings  = the mapping returned by configuration().
+        space     = "real" (angular bins, theta_edges_arcmin) or "fourier"
+                    (the integer multipole bands; the layout of the
+                    likelihood).
+        rows      = None for every measured row, or an int32 array [n_rows, 3]
+                    of (observable type, bin A, bin B) to compute a subset;
+                    the internal cross spectra are always complete.
+        progress  = None, or a function called as progress(stage,
+                    elapsed_seconds) while the calculation runs.
+        backend   = None to use the notebook wrappers, or interface.covariance
+                    to call the production C++ bindings directly (what
+                    compute_covariance.py does).
 
     Returns:
         the dict of compute_forecast: the matrices "gaussian", "ssc",

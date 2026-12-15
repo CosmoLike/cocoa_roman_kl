@@ -135,8 +135,7 @@ class TestEmul2Advisory(unittest.TestCase):
 
         Arguments:
           name    = the advisory label (E1 or E3) for the report.
-          example = a key of cocoa_test_utils.EXAMPLES with the
-                    "emulator" flag.
+          example = a key of cocoa_test_utils.EXAMPLES with the "emulator" flag.
           label   = one line naming the emulated configuration.
 
         Returns:
@@ -163,8 +162,7 @@ class TestEmul2Advisory(unittest.TestCase):
 
         Arguments:
           name    = the advisory label (E2 or E4) for the report.
-          example = a key of cocoa_test_utils.EXAMPLES with the
-                    "emulator" flag.
+          example = a key of cocoa_test_utils.EXAMPLES with the "emulator" flag.
           label   = one line naming the emulated configuration.
 
         Returns:
