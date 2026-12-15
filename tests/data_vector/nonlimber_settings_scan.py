@@ -168,7 +168,7 @@ def project_relative(path):
       path = an absolute path inside the project.
 
     Returns:
-      the path relative to projects/<project>/.
+      the path relative to projects/roman_kl/.
     """
     project_dir = os.path.dirname(TESTS_DIR)
     return os.path.relpath(path, project_dir)
