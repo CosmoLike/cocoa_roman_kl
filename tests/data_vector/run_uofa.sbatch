@@ -3,19 +3,20 @@
 #SBATCH --output=%x-%j.out
 #SBATCH --error=%x-%j.err
 #SBATCH --nodes=1
-#SBATCH --ntasks=18
-#SBATCH --ntasks-per-node=18
-#SBATCH --ntasks-per-socket=9
-#SBATCH --cpus-per-task=5
+#SBATCH --ntasks=6
+#SBATCH --ntasks-per-node=6
+#SBATCH --ntasks-per-socket=3
+#SBATCH --cpus-per-task=15
+#SBATCH --mem=0
 #SBATCH --exclusive
-#SBATCH --time=05:00:00
+#SBATCH --time=24:00:00
 #SBATCH --partition=high_priority
 #SBATCH --qos=user_qos_timeifler
 #SBATCH --account=timeifler
 #SBATCH --export=ALL
 
 # The roman_kl end-to-end test run on one 96-core node of the University of
-# Arizona cluster: 18 MPI ranks x 5 OpenMP threads where a step scales.
+# Arizona cluster: 6 MPI ranks x 15 OpenMP threads where a step scales.
 # Submit from the activated Cocoa/ folder (source start_cocoa.sh first):
 #
 #   sbatch projects/roman_kl/tests/data_vector/run_uofa.sbatch
@@ -56,7 +57,7 @@
   # Step two of "Running the tests" in tests/data_vector/README.md (Linux):
   # OpenMP settings and one thread per BLAS library. The steps that scale
   # use COCOA_RANKS MPI ranks of OMP_NUM_THREADS threads each
-  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-5}" \
+  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-15}" \
     COCOA_RANKS="${SLURM_NTASKS:?}" \
     OMP_DYNAMIC=FALSE \
     OMP_PROC_BIND=close \

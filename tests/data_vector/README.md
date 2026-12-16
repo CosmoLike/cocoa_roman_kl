@@ -2173,8 +2173,9 @@ forecast, whose sampled dark-energy coordinates are $`w_0,w_0+w_a`$.
 ## :interrobang: FAQ: How do I run the tests on a cluster? <a name="hpc_mpi_accuracy"></a>
 
 [run_uofa.sbatch](run_uofa.sbatch) is an example SLURM script for the
-University of Arizona (UofA) cluster: one 96-core node, 18 MPI ranks ×
-5 OpenMP threads where a step scales, 9 ranks per socket. Its `#SBATCH` lines pin the maintainers' partition, qos and
+University of Arizona (UofA) cluster: one exclusive node with all available memory
+for 24 hours. Each socket runs 3 MPI ranks with 15 OpenMP threads each.
+Its `#SBATCH` lines pin the maintainers' partition, qos and
 account; pass other values as `sbatch` options when the cluster
 needs them.
 
@@ -2205,15 +2206,15 @@ sbatch projects/roman_kl/tests/data_vector/run_uofa.sbatch --with-fisher
 **Step :one:**: Allocate one node with the same layout.
 
 ```bash
-salloc --nodes=1 --ntasks=18 --ntasks-per-node=18 --ntasks-per-socket=9 \
-  --cpus-per-task=5 --exclusive --time=05:00:00
+salloc --nodes=1 --ntasks=6 --ntasks-per-node=6 --ntasks-per-socket=3 \
+  --cpus-per-task=15 --exclusive --mem=0 --time=24:00:00
 ```
 
 **Step :two:**: Set the ranks and threads. Keep the BLAS exports from
 Step :two: of [Running the tests](#run_tests).
 
 ```bash
-export COCOA_RANKS=18 OMP_NUM_THREADS=5
+export COCOA_RANKS=6 OMP_NUM_THREADS=15
 ```
 
 **Step :three:**: Start the run from `Cocoa/`.

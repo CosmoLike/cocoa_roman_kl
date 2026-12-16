@@ -285,13 +285,14 @@ set_launcher () {
     return 0
   fi
 
-  # Every other rank gets STEP_THREADS cores of one NUMA domain, one per
-  # OpenMP thread (the Cocoa README line). Choose ranks and threads that
-  # fit each socket: on Puma, 18 x 5, 9 per socket.
+  # The six-rank Puma layout uses three teams per socket. Keep the same
+  # placement for the Fourier cap scan and all other six-rank steps.
   MPIRUN="${MPIRUN} --bind-to core:overload-allowed"
   MPIRUN="${MPIRUN} --report-bindings"
   MPIRUN="${MPIRUN} --rank-by slot"
-  if [ "${CAP_BINDING:-}" = 1 ]; then
+  if [ "${CAP_BINDING:-}" = 1 ] ||
+     { [ -n "${SLURM_JOB_ID:-}" ] && [ "${SLURM_JOB_NUM_NODES:-1}" = 1 ] &&
+       [ "${1}" = 6 ] && [ "${STEP_THREADS:?}" = 15 ]; }; then
     MPIRUN="${MPIRUN} --map-by ppr:3:package:pe=15"
   else
     MPIRUN="${MPIRUN} --map-by numa:pe=${STEP_THREADS:?}"
