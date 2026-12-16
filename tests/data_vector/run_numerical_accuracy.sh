@@ -85,6 +85,9 @@ if begin_stage 2 "integration and projection accuracy"; then
     apply \
     --group "${GROUP:?}" \
     || { error "STEP FAILED: apply_${GROUP}"; return 1; }
+
+  # Compare the ordinary N-models setting after applying the selected controls.
+  source "${CORE_DIR:?}/shared_test_units/run_joint_refinement.sh" || return 1
 fi
 
 if begin_stage 4 "N-random-models check"; then
