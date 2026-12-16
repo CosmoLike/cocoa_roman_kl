@@ -194,9 +194,24 @@ source projects/roman_kl/tests/covariance/run_end_to_end.sh --resume RUN_FOLDER
 
 ## Appendix · Running on a cluster <a name="cluster"></a>
 
-The [UofA example](run_uofa.sbatch) runs the same end-to-end script. Submit
-from the activated `Cocoa/` directory.
+The [UofA example](run_uofa.sbatch) runs the same end-to-end script. Submit the job in
+two steps, starting with the quick checks of
+[Running the tests](#running). They need the covariance build and
+compute no covariance, so a long job never stops on a mistake that
+they catch.
+
+**Step :one:**: Start a short interactive job on a compute node. Use the
+partition and account lines of the [UofA example](run_uofa.sbatch).
 
 ```bash
+salloc --nodes=1 --ntasks=1 --cpus-per-task=4 --time=00:30:00
+```
+
+**Step :two:**: In that job, from the activated `Cocoa/` directory, run
+the quick checks and submit. `&&` submits the job only when every check
+passes.
+
+```bash
+source projects/roman_kl/tests/covariance/check_end_to_end.sh &&
 sbatch projects/roman_kl/tests/covariance/run_uofa.sbatch
 ```
