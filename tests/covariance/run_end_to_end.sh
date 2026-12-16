@@ -12,6 +12,8 @@ fi
 
 (
   COVARIANCE_PROJECT="projects/roman_kl"
+  COVARIANCE_PROFILES=5
+  COVARIANCE_FOURIER_CAPS=1
   CORE="external_modules/code/cosmolike_core/shared_test_units"
   source "${CORE:?}/covariance_run.sh" "$@"
 )

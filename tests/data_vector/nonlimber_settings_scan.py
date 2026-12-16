@@ -55,15 +55,16 @@ import traceback
 # project's harness (tests/cocoa_test_utils.py) imports from any folder.
 TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, TESTS_DIR)
+sys.path.insert(0, os.path.join(os.path.dirname(TESTS_DIR), "interface"))
 import cocoa_test_utils as u
 
 import numpy as np
 from shared_test_units.freeze import _CAMB_FREEZE_PINS
+from shared_test_units.baseline_yamls import tests_path
 from shared_test_units.nonlimber_bias import native_projection_controls
 from shared_test_units.suites import (
     nmodels_current_info,
     nmodels_draw,
-    nmodels_focused_points,
 )
 # _interface imports the project's compiled interface; _masked_vector_fn
 # returns the function that reads the masked theory vector the likelihood
@@ -287,7 +288,7 @@ def load_scan_inputs(focused=False):
     if current_prior:
         # the example yaml with every Cobaya default filled in; the second
         # return value (the evaluate point) is not needed here
-        info, unused_fiducial = nmodels_current_info(
+        info, center = nmodels_current_info(
             u=u,
             example=example,
             high_accuracy=False,
@@ -308,11 +309,21 @@ def load_scan_inputs(focused=False):
             u.EXAMPLES[example]["frozen_module"],
         )
     if focused:
+        from shared_test_units.fourier_cap_scan import archived_focused_points
+
         focused_tables = getattr(u, "NMODELS_FOCUSED_POINT_TABLES", {})
         if example not in focused_tables:
             raise ValueError(f"No checksum-pinned focused point table for {example}.")
         table_name, digest = focused_tables[example]
-        points, held = nmodels_focused_points(u=u, example=example)
+        points, actual_digest = archived_focused_points(
+            u=u,
+            example=example,
+            info=info,
+            center=center,
+        )
+        if actual_digest != digest:
+            raise ValueError("The focused point pin changed during loading.")
+        held = [False] * len(points)
         sample_group = "focused"
         expected_count = 25
     else:
@@ -320,7 +331,7 @@ def load_scan_inputs(focused=False):
         points, held = nmodels_draw(u=u, example=example)
         sample_group = "broad"
         expected_count = 50
-    archive = Path(TESTS_DIR) / table_name
+    archive = Path(tests_path(u, table_name))
     if sha256_of_file(archive) != digest:
         raise ValueError(f"Changed {sample_group} point table: {archive}")
     with np.load(archive, allow_pickle=False) as bank:
@@ -1551,7 +1562,56 @@ def main():
         type=Path,
         help="use the exact two draw banks and Fisher contours in a saved study NPZ",
     )
+    parser.add_argument(
+        "--fourier-cap-scan",
+        action="store_true",
+        help="measure the matched 3x2pt mean at caps 800 through 5000",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate the matched Fourier cap inputs without building a model",
+    )
     args = parser.parse_args()
+    if args.fourier_cap_scan:
+        if args.engine_caps or args.clustering_caps or args.radial_ranks:
+            parser.error("Choose the Fourier cap scan or a legacy cap study.")
+        if args.focused or args.redraw_engine_caps or args.archived_points:
+            parser.error("The Fourier cap scan reads both named point banks itself.")
+        from shared_test_units.fourier_cap_scan import run
+
+        prepare_environment()
+        inputs = cap_engine_inputs()
+        check_camb_physics(
+            info=inputs["info"],
+            configuration=inputs["configuration"],
+        )
+        study_inputs = {
+            "project": "roman_kl",
+            "info": inputs["info"],
+            "points": inputs["points"],
+            "groups": inputs["groups"],
+            "sources": {
+                "broad": inputs["archive_sha256"],
+                "focused": inputs["focused_sha256"],
+            },
+            "likelihood": inputs["likelihood"],
+            "engine": 1,
+            "sizes": (1100, 900, 200),
+            "bands": 20,
+        }
+        output_dir = args.output
+        if output_dir is None:
+            output_dir = Path(TESTS_DIR).parent / "chains" / "fourier_cap_scan"
+        return run(
+            u=u,
+            inputs=study_inputs,
+            output_dir=output_dir.resolve(),
+            mpi=args.mpi,
+            dry_run=args.dry_run,
+        )
+    if args.dry_run:
+        parser.error("--dry-run requires --fourier-cap-scan.")
     if sum((args.engine_caps, args.clustering_caps, args.radial_ranks)) > 1:
         parser.error("Choose one of --engine-caps, --clustering-caps or --radial-ranks.")
     cap_study = args.engine_caps or args.clustering_caps or args.radial_ranks

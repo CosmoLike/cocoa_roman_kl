@@ -122,6 +122,7 @@ unset_env_vars () {
   unset -v STAGE_NUMBER STAGE_CHECKED STAGE_PASSED STAGE_FAILED STAGE_SECONDS
   unset -v STEP_THREADS PROGRESS MPIRUN PROBE STAGE STEP
   unset -v STATUS STEP_SECONDS FAILED END_STATUS PART_NAME
+  unset -v CAP_RANKS CAP_THREADS CAP_BINDING
 
   # the variables of the part scripts
   unset -v SURVEY FILTER STUDY CASES GROUP
@@ -290,7 +291,11 @@ set_launcher () {
   MPIRUN="${MPIRUN} --bind-to core:overload-allowed"
   MPIRUN="${MPIRUN} --report-bindings"
   MPIRUN="${MPIRUN} --rank-by slot"
-  MPIRUN="${MPIRUN} --map-by numa:pe=${STEP_THREADS:?}"
+  if [ "${CAP_BINDING:-}" = 1 ]; then
+    MPIRUN="${MPIRUN} --map-by ppr:3:package:pe=15"
+  else
+    MPIRUN="${MPIRUN} --map-by numa:pe=${STEP_THREADS:?}"
+  fi
 }
 
 # step_environment sets the variables one step needs: its number of
@@ -381,7 +386,8 @@ run_step () {
   local STATUS
 
   # 1. leave the step out when it finished in an earlier attempt
-  if [ "${NAME}" != worker_preflight ] && step_done "${NAME}"; then
+  if [ "${NAME}" != worker_preflight ] && \
+      [ "${NAME}" != fourier_cap_preflight ] && step_done "${NAME}"; then
     STAGE_REUSED=$((STAGE_REUSED + 1))
     return 0
   fi

@@ -21,6 +21,30 @@ if begin_stage 1 "samples"; then
 fi
 
 if begin_stage 2 "integration and projection accuracy"; then
+  CAP_RANKS="${RANKS:?}"
+  CAP_THREADS="${THREADS:?}"
+  if [ -n "${SLURM_JOB_ID:-}" ] && [ "$((RANKS * THREADS))" -ge 90 ]; then
+    CAP_RANKS=6
+    CAP_THREADS=15
+    CAP_BINDING=1
+  elif [ "${CAP_RANKS}" -gt 5 ]; then
+    CAP_RANKS=5
+  fi
+  STEP_THREADS="${CAP_THREADS:?}"
+  if [ "${CAP_BINDING:-}" = 1 ]; then
+    run_step fourier_cap_preflight "${CAP_RANKS:?}" \
+      "${CORE_DIR:?}/shared_test_units/worker_preflight.py" "${PROJECT_DIR:?}" \
+      --ranks "${CAP_RANKS:?}" --threads "${STEP_THREADS:?}" \
+      --directory "${RUN_DIR:?}" \
+      || { error "STEP FAILED: fourier_cap_preflight"; return 1; }
+  fi
+  run_step fourier_cap_scan "${CAP_RANKS:?}" \
+    "${DATA_VECTOR_DIR:?}/nonlimber_settings_scan.py" \
+    --fourier-cap-scan --mpi \
+    --output "${RUN_FIGURES_DIR:?}/fourier_cap_scan" \
+    || warning "TEST FAILED: fourier_cap_scan"
+  STEP_THREADS="${THREADS:?}"
+  unset -v CAP_BINDING
   source "${DATA_VECTOR_DIR:?}/run_bias_study.sh" || return 1
   GROUP="ordinary"
   CASES="shear 3x2pt 2x2pt"

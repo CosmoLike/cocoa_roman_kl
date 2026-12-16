@@ -3,7 +3,7 @@
 pytest reads a file named conftest.py before it collects the tests of
 the same folder, so the code here runs first for every test of
 tests/covariance. It puts interface/ (the folder of the compiled
-module) first on the import path and defines one fixture that skips
+module) first on the import path and defines one session check that skips
 the whole folder when the library was compiled without its covariance
 code.
 """
@@ -16,12 +16,18 @@ import sys
 # documented commands working from Cocoa/ and from tests/.
 project = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(project/"interface"))
+sys.path.insert(0, str(project.parents[1]/"external_modules/code/CAMB"))
+
+# Match the CAMB source path requested by the project's Cobaya likelihood.
+# Otherwise a covariance test importing the installed package first makes
+# a later data-vector test reject its location, even with identical physics.
+sys.path.insert(0, str(project.parents[1]/"external_modules/code/CAMB"))
 
 import pytest
 import cosmolike_roman_kl_interface as ci
 
 
-# autouse=True applies the fixture to every test of this folder without
+# autouse=True applies the check to every test of this folder without
 # the tests naming it; scope="session" runs it once per pytest run
 @pytest.fixture(scope="session", autouse=True)
 def covariance_build():
