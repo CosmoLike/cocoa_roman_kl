@@ -14,8 +14,9 @@
 5. [Computing covariances](#computing_covariances)
 6. [Exploring notebooks](#notebooks)
 7. [Appendix: Which accuracy settings are available?](#accuracy)
-8. [Appendix: Which prior cuts do the examples apply?](#accuracy_prior_cuts)
-9. [Appendix: Which priors does EuclidEmulator2 need?](#ee2_priors)
+8. [Appendix: Which accuracy settings should I choose?](#accuracy_choice)
+9. [Appendix: Which prior cuts do the examples apply?](#accuracy_prior_cuts)
+10. [Appendix: Which priors does EuclidEmulator2 need?](#ee2_priors)
 
 ## Running Cosmolike projects (Basic instructions) <a name="roman_kl_running_cosmolike_projects"></a> 
 
@@ -239,7 +240,7 @@ intrinsic-alignment contributions. Changing n(z) or nuisance parameters does
 not require retraining a survey data-vector network.
 
 The shared theory networks live in `external_modules/data/emultrf`. Install
-them through the [main Cocoa emulator recipe](https://github.com/CosmoLike/cocoa#cobaya_base_code_examples_emul2).
+them through the main Cocoa emulator recipe (Cocoa's main README, section "Running Hybrid Cosmolike-ML emulators").
 These networks assume **mnu = 0.06 eV**; do not sample neutrino mass. Their
 cold-matter power approximation is not a calibrated massive-neutrino halo
 model. Check their training range before widening cosmological priors.
@@ -716,42 +717,44 @@ CLI, exploratory notebooks, accuracy settings and output files.
 
 ## FAQ: Which accuracy settings are available? <a name="accuracy"></a>
 
-Data-vector options belong to the selected `likelihood` block. Covariance
-options belong to the evaluate YAML's `covariance` block. They use separate
-names and settings; changing one does not refine the other.
+The Cosmolike Core README explains every data-vector accuracy setting,
+in its FAQ "Which accuracy settings are available?". In this project they are in
+the likelihood YAMLs ([`likelihood/combo_3x2pt.yaml`](likelihood/combo_3x2pt.yaml)
+and the others), each with a comment. The `likelihood` block of an
+example YAML overrides them.
 
-| Data-vector setting | What it changes |
-|---|---|
-| `accuracyboost` | Overall interpolation-table resolution. |
-| `integration_accuracy` | Quadrature resolution; levels 5/6/7 allow 2048/4096/8192 points per Limber panel. Refine independently of interpolation. |
-| `internal_accuracyboost` | C-FAST-PT convolution grid. |
-| `nonlimber_accuracyboost` | Non-Limber distance sampling. |
-| `pk_z_refinement` | Nested redshift refinement of matter-power inputs. |
-| `lmax` | Real-space angular-transform cutoff, where a real-space transform is used. |
-| `kmax_boltzmann` | Requested Boltzmann power range; coordinate it with the theory settings. |
+- **Covariance.** The `covariance` block of the evaluate YAML holds
+  separate settings, listed in the [covariance accuracy table](covariance/README.md#accuracy-settings).
+  A data-vector setting does not refine the covariance.
+- **CAMB.** `AccuracyBoost`, `k_per_logint` and `kmax` in the theory
+  block refine CAMB, not CosmoLike.
+- **n(z) reconstruction.** `photoz_histogram_akima` and
+  `photoz_histogram_akima_factor` choose the reconstruction; they are not
+  accuracy settings. The [reconstruction comparisons](tests/README.md#optional_studies)
+  show their effect.
 
-`adopt_limber_gg` and `adopt_limber_gs` choose a projection approximation.
-`photoz_interpolation_type` chooses how n(z) is interpolated, while
-`photoz_zmid_convention` describes the input coordinates. These are modeling
-or input-convention choices, not interchangeable accuracy boosts.
+## FAQ: Which accuracy settings should I choose? <a name="accuracy_choice"></a>
 
-`photoz_histogram_akima: 0` retains the original midpoint n(z) reconstruction; `1` selects histogram preparation followed by Akima for source and lens samples. `photoz_histogram_akima_factor` chooses 3 (default), 5 or 7 preparation cells per original uniform bin. See the [reconstruction comparisons and area plots](tests/README.md#optional_studies). The selected first factor never changes with an accuracy boost.
+The examples already use the recommended settings. The tests select
+them, and each use takes its values from one place:
 
+- **Sampling** (MCMC, Nautilus, minimization, profiles and evaluate):
+  the likelihood YAMLs and the examples' `likelihood`-block overrides,
+  which the
+  [native integration check](tests/data_vector/README.md#native_integration_accuracy) and the
+  [N-random-models check](tests/data_vector/README.md#nmodels_check) test.
+- **Importance sampling of a finished chain:** the postprocessing refinement of the
+  [native integration check](tests/data_vector/README.md#native_integration_results).
+- **Fisher derivatives:** the Fisher setting of the
+  [FoM convergence check](tests/data_vector/README.md#fom-convergence),
+  with both non-Limber early exits off.
+- **Covariance:** the [covariance test guide](tests/covariance/README.md#convergence)
+  compares the forecast for covariances computed at more accurate
+  settings.
 
-The default data-vector power grid has 1,500 wavenumbers at boost 1.
-Covariance alone uses `power_accuracyboost: 8` to prepare 11,993 nodes by
-natural cubic interpolation before C linear lookup. Its `accuracy_boost`
-refines tables and cutoffs; its `integration_accuracy` independently selects
-quadrature levels 0–4. See the complete [covariance accuracy table](covariance/README.md#accuracy-settings).
-
-CAMB's `theory.camb.extra_args.AccuracyBoost` controls CAMB, not CosmoLike.
-Check interpolation, quadrature, input-power sampling and transform cutoffs
-separately at fixed cosmology and measurement bins. Narrow n(z) overlaps
-particularly require a quadrature check; increasing `accuracyboost` alone
-is not that check. The [data-vector test guide](tests/data_vector/README.md)
-and [covariance test guide](tests/covariance/README.md) state what each set of
-tests actually verifies. A passing regression or a larger boost is not a general
-claim of survey or Fisher convergence.
+The [data-vector test guide](tests/data_vector/README.md) defines the $`\Delta\chi^2`$ criterion behind these
+choices. A larger setting is not a general claim of convergence:
+the test guides state what each check verifies.
 
 ## FAQ: Which prior cuts do the examples apply? <a name="accuracy_prior_cuts"></a>
 
