@@ -1,26 +1,20 @@
-"""Maintainer tool: (re)create the frozen state the unit tests run on.
+"""Maintainer tool for replacing the frozen test reference.
 
-Running this redefines what the tests protect, so it refuses to run
-without the explicit --overwrite flag. Only run it when a change to
-the data vectors, n(z), covariance, examples, or likelihood defaults
-is deliberate, and review the printed chi2 values before committing:
-they become the new references the tests compare against.
+These modes replace the inputs or predictions used by the tests.
+Review the generated values before committing them.
+The implementation lives in cosmolike_core/shared_test_units/freeze.py.
 
-The machinery and its documentation live in
-cosmolike_core/shared_test_units/freeze.py (freeze_main lists the modes
-and the stage order); this script keeps the project's data:
-the generated-vector roster and the per-mask
-descriptor variants.
+From Cocoa/ with the Cocoa environment active:
+    python projects/roman_kl/tests/generate_frozen_reference.py --overwrite
 
-Usage (from the Cocoa/ folder, cocoa environment active,
-start_cocoa.sh sourced):
-
-    python ./projects/roman_kl/tests/generate_frozen_reference.py --overwrite
-
-Incremental modes on an existing frozen state (each verifies the
-state against the manifest, then re-pins it):
-  --tatt-masks rewrites the per-mask descriptors;
-  --baryons regenerates the feedback vectors.
+Maintainer modes:
+  --overwrite                     rebuild and pin the frozen reference
+  --tatt-masks                    rewrite and pin per-mask descriptors
+  --baryons                       regenerate and pin feedback vectors
+  --refreeze EXAMPLE              refreeze one example from its declared source YAML
+  --nmodels [EXAMPLE ...] [--mpi] compute stored N-models vectors
+                                  (--changed-rows: changed points only)
+  --nmodels-focused example2 [--mpi]  add the 25 focused reference vectors
 """
 
 import os
