@@ -10,7 +10,7 @@ SETTINGS = {
         "highest": (3, 2, 32, 3, 75),
     },
     "derivative_case": (3, "combo_3x2pt"),
-    "bounded_proposal": False,
+    "bounded_proposal": True,
     "redshift_physical_covariance": True,
     "block_cases": {},
     "block_probe_overrides": {},
