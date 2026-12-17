@@ -15,7 +15,7 @@ affect predictions; they can be expensive, so they run separately from
 the routine tests. The shared guide to this n(z) reconstruction study -
 the reconstruction definitions, the distance metric, the area
 accounting, the figure construction and the run options - is
-the section "The n(z) reconstruction study" of `cosmolike_notebook_utils/README.md`
+the section "The n(z) reconstruction study" of the shared test units README
 in the CosmoLike core. This file records this survey's measurements.
 
 ## The survey figure <a name="the_survey_figure"></a>
@@ -49,7 +49,8 @@ Original at its YAML defaults (`accuracyboost: 1`,
 ## Run the study <a name="run_study"></a>
 
 The environment setup, stage selection and accuracy options are in the
-shared guide (`cosmolike_notebook_utils/README.md` in the CosmoLike core, section "Run the study"). Start in the activated `cocoa/Cocoa/` directory.
+shared guide (the shared test units README in the CosmoLike core, section "Running the n(z)
+reconstruction study"). Start in the activated `cocoa/Cocoa/` directory.
 
 **Step :one:** Run the reconstruction check.
 
@@ -64,12 +65,18 @@ python projects/roman_kl/tests/studies/study_nz_reconstruction.py \
   --output projects/roman_kl/chains/nz_reconstruction
 ```
 
-**Step :three:** Redraw the saved figure without evaluating cosmologies.
+**Step :three:** Redraw the saved figure from copies of its two records in
+`chains/`, without evaluating cosmologies. The figure is
+`reconstructions.png` in `chains/nz_reconstruction_redraw/`.
 
 ```bash
+mkdir -p projects/roman_kl/chains/nz_reconstruction_redraw
+cp projects/roman_kl/tests/studies/results/probability.json \
+  projects/roman_kl/tests/studies/results/probability.npz \
+  projects/roman_kl/chains/nz_reconstruction_redraw/
 python \
   external_modules/code/cosmolike_core/cosmolike_notebook_utils/plot_nz_reconstruction.py \
-  projects/roman_kl/tests/studies/results
+  projects/roman_kl/chains/nz_reconstruction_redraw
 ```
 
 [Comparison record](results/comparison.json), [default settings](results/defaults.json),
