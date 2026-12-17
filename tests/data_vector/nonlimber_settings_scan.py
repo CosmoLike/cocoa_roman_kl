@@ -85,6 +85,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(TESTS_DIR), "interface"))
 import cocoa_test_utils as u
 
 import numpy as np
+from shared_test_units import nonlimber_scan_common as scan_helpers
+from shared_test_units.nonlimber_scan_common import (
+    compared_keys,
+    format_number,
+    sha256_of_file,
+)
 from shared_test_units.freeze import _CAMB_FREEZE_PINS
 from shared_test_units.baseline_yamls import tests_path
 from shared_test_units.nonlimber_bias import native_projection_controls
@@ -167,25 +173,6 @@ RECORD_FILE = os.path.join(
 )
 
 
-def sha256_of_file(path):
-    """Return the SHA-256 digest of a file, so the record names its points.
-
-    Arguments:
-      path = the file to fingerprint.
-
-    Returns:
-      the hexadecimal digest string.
-    """
-    digest = hashlib.sha256()
-    with open(path, "rb") as f:
-        # read in 1 MB pieces; an empty piece means the end of the file
-        piece = f.read(1 << 20)
-        while 0 < len(piece):
-            digest.update(piece)
-            piece = f.read(1 << 20)
-    return digest.hexdigest()
-
-
 def project_relative(path):
     """Return a path relative to the project folder, for the record.
 
@@ -208,51 +195,25 @@ def project_relative(path):
 
 
 def prepare_environment():
-    """Check the Cocoa environment and move to ROOTDIR.
-
-    The yaml paths (the data sets, CAMB's folder) are relative to ROOTDIR,
-    the Cocoa/ folder start_cocoa.sh exports.
-
-    Returns:
-      nothing; the working directory becomes ROOTDIR.
-
-    Raises:
-      RuntimeError when ROOTDIR is not exported.
-    """
-    u.require_cocoa_environment()
-
+    return scan_helpers.prepare_environment(
+        u=u,
+    )
 
 def build_model(info):
-    """Build the Cobaya model of the N-models example.
-
-    Arguments:
-      info = the Cobaya input dictionary of load_scan_inputs.
-
-    Returns:
-      the Cobaya model, usable in a with-statement that closes it.
-    """
-    return u.make_model(info)
-
+    return scan_helpers.build_model(
+        info=info,
+        u=u,
+    )
 
 def evaluate_point(
     model,  # the Cobaya model
     point,  # {sampled name: value}
 ):
-    """Run the full evaluation (CAMB, then the likelihood) at one point.
-
-    Arguments:
-      model = the Cobaya model.
-      point = {sampled name: value}.
-
-    Returns:
-      the chi2; cosmolike now holds the point's cosmology and nuisance
-      parameters.
-
-    Raises:
-      AssertionError when the chi2 is not finite.
-    """
-    return u.evaluate_chi2(model, point)
-
+    return scan_helpers.evaluate_point(
+        model=model,
+        point=point,
+        u=u,
+    )
 
 def vector_reader(model):
     """Return what the scan needs to read and score the data vector.
@@ -748,57 +709,6 @@ def choose_setting(
         if index < chosen:
             chosen = index
     return chosen, passing, tied, fastest
-
-
-def compared_keys(
-    space,  # "real" or "fourier"
-    likelihood_values,  # the recorded likelihood settings
-):
-    """Return the shipped keys whose value reaches the data vector.
-
-    Arguments:
-      space             = "real" or "fourier".
-      likelihood_values = the recorded likelihood settings; their adopt_limber_gg and
-                          adopt_limber_gs say which tolerance is in use.
-
-    Returns:
-      (keys, notes): the SHIPPED_KEYS the check compares, and one sentence
-      per key it does not compare, saying why.
-    """
-    keys = ["lmax_nonlimber"]
-    notes = []
-    if "fourier" == space:
-        notes.append(
-            "the tolerances are not compared: the Fourier-space data vector "
-            "never takes the early exit")
-        return keys, notes
-    if 0 == int(likelihood_values["adopt_limber_gs"]):
-        keys.append("nonlimber_tolerance_gs")
-    else:
-        notes.append(
-            "nonlimber_tolerance_gs is not compared: gamma_t is Limber "
-            "(adopt_limber_gs 1), so it does not reach the data vector")
-    if 0 == int(likelihood_values["adopt_limber_gg"]):
-        keys.append("nonlimber_tolerance_gg")
-    else:
-        notes.append(
-            "nonlimber_tolerance_gg is not compared: w(theta) is Limber "
-            "(adopt_limber_gg 1), so it does not reach the data vector")
-    return keys, notes
-
-
-def format_number(value):
-    """Format a statistic for the table; None prints as "-".
-
-    Arguments:
-      value = a float or None.
-
-    Returns:
-      the formatted text.
-    """
-    if value is None:
-        return "-"
-    return f"{value:.3g}"
 
 
 def write_record(

@@ -78,60 +78,19 @@ def test_emul2_runtime_providers(filename):
       filename = the yaml, relative to the project folder; pytest runs the
                  function once per entry of the parametrize list.
     """
-    from ctypes import CDLL
     from pathlib import Path
-
-    import numpy as np
     import cocoa_test_utils as u
     import cosmolike_roman_kl_interface as ci
-    from cobaya.yaml import yaml_load_file
-    from shared_test_units.emulator import check_emul2_providers
+    from shared_test_units.emul2_provider_check import check_runtime_providers
 
-    u.require_cocoa_environment()
     project = Path(__file__).resolve().parents[2]
-    info = yaml_load_file(str(project / filename))
-    sampler = info.pop("sampler")
-    info.pop("output", None)
-    # CDLL opens the loaded interface a second time (the loader returns
-    # the copy already in memory), so omp_get_max_threads reports the
-    # OpenMP thread count the interface's next parallel region will use
-    get_threads = CDLL(ci.__file__).omp_get_max_threads
-    expected_threads = int(os.environ["OMP_NUM_THREADS"])
-    with u.make_model(info) as model:
-        thread_counts = [get_threads()]
-        original = check_emul2_providers(model)
-        assert "input" == original["H0"]
-        assert "emulrdrag" == original["rdrag"]
-        if "evaluate" in sampler:
-            point = sampler["evaluate"]["override"]
-            posterior = model.logposterior(point, cached=False)
-        else:
-            # draws points from the reference distribution of each sampled
-            # parameter (its prior when the yaml gives no ref), seed 42,
-            # until one has a finite posterior
-            point, posterior = model.get_valid_point(
-                max_tries=50 * model.prior.d(),
-                random_state=np.random.default_rng(42),
-            )
-        assert np.isfinite(posterior.logpost), filename
-        thread_counts.append(get_threads())
-        assert original == check_emul2_providers(model)
-
-        # Exercise the additional normalization only after verifying the
-        # unmodified model: adding a requirement can change Cobaya's suppliers.
-        model.add_requirements({"sigma8_z": {"z": [0.0]}})
-        assert "emulmps" == check_emul2_providers(model)["sigma8_z"]
-        posterior = model.logposterior(point, cached=False)
-        assert np.isfinite(posterior.logpost), filename
-        thread_counts.append(get_threads())
-        assert "emulmps" == check_emul2_providers(model)["sigma8_z"]
-        sigma8 = np.asarray(model.provider.get_sigma8_z([0.0]))
-        assert (1,) == sigma8.shape and np.isfinite(sigma8[0]) and 0 < sigma8[0]
-        print(
-            f"{filename}: {original}, sigma8_z(0)={sigma8[0]:.4f}, "
-            f"native OpenMP after build and both evaluations={thread_counts}"
-        )
-        assert thread_counts[1:] == [expected_threads] * 2
+    original, sigma8, thread_counts = check_runtime_providers(
+        u, ci, project / filename, filename,
+    )
+    print(
+        f"{filename}: {original}, sigma8_z(0)={sigma8:.4f}, "
+        f"native OpenMP after build and both evaluations={thread_counts}"
+    )
 
 
 
@@ -287,100 +246,26 @@ class TestHybridEmulator(unittest.TestCase):
         """
         from datetime import datetime, timezone
         from pathlib import Path
-        from shared_test_units.worker_process import run_worker
 
         project = Path(__file__).resolve().parents[2]
         root = project.parents[1]
-        code = Path(
-            os.environ.get(
-                "EMULATOR_CODE_DIR",
-                root / "external_modules/code/emulators/emultrf",
-            ),
-        )
-        data = Path(
-            os.environ.get(
-                "EMULATOR_DATA_DIR",
-                root / "external_modules/data/emultrf",
-            ),
-        )
-        # The CLI uses the installed linear network and the selected hybrid
-        # nonlinear network. Missing installations are a skip, while an
-        # installed but broken numerical pipeline is a failed test.
-        linear = root / "external_modules/data/emultrf/emulmps/npce_emul"
-        nonlinear = data / "emulmps/w0wa_mead2020"
-        required = [
-            code / "emulmps/emulmps.py",
-            code / "emulmps/emulmps_emul/emulmps_w0wa.py",
-            linear / "emulator_npce.keras",
-            linear / "metadata.joblib",
-            nonlinear / "emulator_mead2020.keras",
-            nonlinear / "metadata.joblib",
-        ]
-        missing = [str(path) for path in required if not path.is_file()]
-        if missing:
-            self.skipTest(
-                "Hybrid emulator inputs are not installed: " + ", ".join(missing),
-            )
+        sys.path.insert(0, str(root / "external_modules/code/cosmolike_core"))
+        from shared_test_units.emul2_comparison import run_hybrid_comparison
 
-        # Each invocation gets its own output folder. Earlier scientific
-        # results are retained, including failed draws and their provenance.
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        output = project / "chains/hybrid_emulator_tests" / (stamp + "_" + str(
-            os.getpid(),
-        ))
-        environment = os.environ.copy()
-        environment["OPENBLAS_NUM_THREADS"] = "1"
-        environment["MKL_NUM_THREADS"] = "1"
-        environment["VECLIB_MAXIMUM_THREADS"] = "1"
-        print(
+        output = project / "chains/hybrid_emulator_tests" / (
+            stamp + "_" + str(os.getpid()))
+        benchmark = project / "tests/fisher_reference"
+        if probe == "3x2pt":
+            benchmark /= "3x2pt"
+        focused_name = ("focused_25_emulator.txt" if probe == "3x2pt"
+                        else "focused_25_joint.txt")
+        focused = benchmark / focused_name
+        prior = benchmark / "prior_25_joint.txt"
+        run_hybrid_comparison(
+            self, project, output, ((prior, 25), (focused, 25)),
+            ("--probe", probe, "--limit", "0.2"),
             f"E5 hybrid emulator vector accuracy ({probe}):",
-            output,
-            flush=True,
-        )
-        # frozen names the saved benchmark folder (fisher_reference/), not
-        # the tests/frozen/ reference state of the other tests.
-        frozen = project / "tests/fisher_reference"
-        if "3x2pt" == probe:
-            frozen /= "3x2pt"
-            focused = frozen / "focused_25_emulator.txt"
-        else:
-            focused = frozen / "focused_25_joint.txt"
-        prior = frozen / "prior_25_joint.txt"
-        # The pass counts are quoted out of 25 points per table: a table with a
-        # missing row would change that denominator even when every CAMB
-        # evaluation succeeds. The list keeps the non-empty lines that are
-        # not the "#" column header.
-        for path, count in ((prior, 25), (focused, 25)):
-            rows = [
-                s
-                for s in path.read_text().splitlines()
-                if s.strip() and not s.startswith("#")
-            ]
-            self.assertEqual(
-                len(rows),
-                count,
-                str(path),
-            )
-        result = run_worker(
-            [
-                sys.executable,
-                str(project / "tests/compare_emulator_camb.py"),
-                "--probe",
-                probe,
-                "--limit",
-                "0.2",
-                "--advisory",
-                "--output",
-                str(output),
-            ],
-            cwd=root,
-            env=environment,
-            check=False,
-        )
-        self.assertEqual(
-            result.returncode,
-            0,
-            "Emulator vector comparison failed; inspect " + str(output),
         )
 
 
