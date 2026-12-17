@@ -20,6 +20,13 @@ SETTINGS = {
     "fisher_keep_dark_energy": False,
     "fisher_amplitude_benchmark": None,
     "fisher_remove_amplitude_cut": False,
+    # The free-bias forecast uses the joint 45-parameter study's FKEM controls.
+    "bias_fisher": {
+        "integration_accuracy": 2,
+        "nonlimber_accuracyboost": 4.0,
+        "lmax_nonlimber": 600,
+        "nonlimber_lowrank_lmax": 600,
+    },
     "bias_production": (2, 4000),
     "bias_fourier_layout": True,
     "projection_gg_cap": "lowrank",
