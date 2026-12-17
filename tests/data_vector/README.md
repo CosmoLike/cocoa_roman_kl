@@ -872,7 +872,7 @@ ellipsoid and the model priors.
 and random seed.
 
 ```bash
-python projects/roman_kl/tests/generate_frozen_reference.py --replay-focused-draws example2
+python projects/roman_kl/tests/check_frozen_inputs.py --replay-focused-draws example2
 ```
 
 These 75 draws test the joint ΛCDM example. The hybrid-emulator CPL
@@ -896,7 +896,7 @@ ranges.
 contours.
 
 ```bash
-python projects/roman_kl/tests/generate_frozen_reference.py --plot-nmodels example2 \
+python projects/roman_kl/tests/data_vector/plot_nmodels_accuracy.py --plot-nmodels example2 \
   --output projects/roman_kl/chains/plot_nmodels/nmodels75.png
 ```
 
