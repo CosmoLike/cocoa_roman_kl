@@ -13,10 +13,11 @@
 4. [Unit tests](#unit_tests)
 5. [Computing covariances](#computing_covariances)
 6. [Exploring notebooks](#notebooks)
-7. [Appendix: Which accuracy settings are available?](#accuracy)
-8. [Appendix: Which accuracy settings should I choose?](#accuracy_choice)
-9. [Appendix: Which prior cuts do the examples apply?](#accuracy_prior_cuts)
-10. [Appendix: Which priors does EuclidEmulator2 need?](#ee2_priors)
+7. [Appendices about accuracy settings and priors](#appendix_accuracy)
+    1. [FAQ: Which accuracy settings are available?](#accuracy)
+    2. [FAQ: Which accuracy settings should I choose?](#accuracy_choice)
+    3. [FAQ: Which prior cuts do the examples apply?](#accuracy_prior_cuts)
+    4. [FAQ: Which priors does EuclidEmulator2 need?](#ee2_priors)
 
 ## Running Cosmolike projects (Basic instructions) <a name="roman_kl_running_cosmolike_projects"></a> 
 
@@ -148,7 +149,9 @@ correction using Limber. The Roman KL clustering calculation instead uses
 a singular value decomposition (SVD) of the square root of the nonlinear
 galaxy power. Each term is a function of wavenumber times a function of
 redshift, which can be projected with FFTLog. The two terms are computed
-at each model point and add no nuisance parameters. SVD changes the density
+at each model point and add no nuisance parameters.
+
+SVD changes the density
 contribution. Redshift-space distortions and magnification retain their FKEM
 treatment. Power at two different redshifts is approximated by the geometric
 mean of their equal-redshift powers.
@@ -156,6 +159,7 @@ mean of their equal-redshift powers.
 MCMC uses SVD rank 2, a clustering cap of 4000 and radial boost 4.
 The highest measured band center is about 3500. Joint chain
 reweighting uses boost 8 to refine both clustering and galaxy–shear.
+
 On the same ten saved changing points after warm-up at four OpenMP threads
 and one BLAS thread,
 cap 4000 took 0.069% longer for the complete evaluation and 2.44% longer
@@ -173,6 +177,7 @@ color shows the squared prediction difference weighted by the inverse survey
 covariance, $`\Delta\chi^2`$, against SVD rank 16 at cap 4000 and radial boost
 16. CAMB settings stay fixed in this projection comparison. The accuracy
 target is below 0.2. Values above 1 share the top color.
+
 MCMC passed all 25 focused draws and 24 of 25 broad draws. Reweighting passed all 50.
 The focused draws set the MCMC accuracy floor; the broad draw above 0.2
 guides postprocessing. The all-band MCMC cap is a measured robustness
@@ -316,7 +321,9 @@ The minimization, profile and Nautilus scripts live in `min/`, `prof/` and
 `mcmc/` and read the corresponding `EXAMPLE_EMUL2_EVALUATE1.yaml`, `2.yaml` or
 `3.yaml` at the project root; `--input` selects another evaluate YAML. A
 finished Nautilus chain is reweighted with the same `post/` YAMLs as the MCMC
-chains (the note under the hybrid MCMC steps). They require `cocoa_hybrid_sampling.py` from the matching shared core
+chains (the note under the hybrid MCMC steps).
+
+They require `cocoa_hybrid_sampling.py` from the matching shared core
 revision. They do not maintain separate embedded cosmologies. `--check` evaluates
 the specified fiducial and prints the sampled parameter order without sampling.
 Use an unused `--outroot` for a new run. Nautilus can continue a matching
@@ -371,7 +378,9 @@ settings of `EXAMPLE_EVALUATE1.yaml`, multiplies its weight by the
 new-to-old posterior ratio, and writes the result beside the chain with
 the suffix `.post.camb`. The chain must be finished, and the source
 chain's priors (the emulator caps and, for configurations 2 and 3, the
-amplitude cut) stay in force. Reweight every EMUL2 chain of this project
+amplitude cut) stay in force.
+
+Reweight every EMUL2 chain of this project
 before quoting constraints: the emulator moves the 3×2pt $`\chi^2`$ by
 0.63 at the fiducial, above the $`\Delta\chi^2 < 0.2`$ accuracy rule.
 Replace 1 with 2 or 3 to choose the configuration.
@@ -569,6 +578,7 @@ accuracy or posterior convergence.
 >    nodes. The tested UofA exclusion list is
 >    `--mca btl_tcp_if_exclude lo,docker0,virbr0,ib0,eno1,enp1s0f0np0`; adapt it to the cluster.
 >    On the tested UofA nodes this leaves `enp1s0f1np1` available.
+>
 >    Before launching, run `unset OMPI_MCA_btl_tcp_if_include` so an
 >    inherited inclusion list cannot conflict with the explicit exclusion.
 >    Keep `ib0` if routable IP-over-InfiniBand is the intended network. These
@@ -622,7 +632,7 @@ values, checks for race conditions from OpenMP threading, and measures the
 numerical error of the default accuracy settings. It also checks the
 accuracy of the hybrid emulated pipelines.
 [tests/README.md](tests/README.md) describes the checks, how to run them,
-the input data snapshots, and how to refresh them.
+and the stored input snapshots.
 
 > [!WARNING]
 > The test references need CAMB installed with the halofit tolerance patch.
@@ -713,7 +723,7 @@ non-Gaussian (cNG) and total matrices before scale cuts.
 [covariance/README.md](covariance/README.md) explains compilation, the production
 CLI, exploratory notebooks, accuracy settings and output files.
 
-# Appendix <a name="appendix"></a>
+# Appendices about accuracy settings and priors <a name="appendix_accuracy"></a><a name="appendix"></a>
 
 ## FAQ: Which accuracy settings are available? <a name="accuracy"></a>
 

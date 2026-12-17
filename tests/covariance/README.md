@@ -11,22 +11,14 @@
 
 ## Overview of the tests <a name="the_tests"></a>
 
-The shared test units README of Cosmolike Core, section "Covariance
-tests", explains what these tests share with the other projects: the
-covariance terms G, SSC and cNG, the commands, the fixed-derivative
-forecast, the matrix checks, the goodness-of-fit comparison and the
-records of a run. This guide calls it the shared section, names its parts
-by their titles, and gives the Roman kinematic-lensing survey facts, results and the
-Fourier cap scan.
-
-The [data-vector tests](../data_vector/README.md) measure errors in the
-mean prediction. These tests measure how numerical errors in the Fourier
-3×2pt covariance change the constraints on cosmological parameters. The
-run compares three numerical profiles of the covariance (MCMC, Midpoint
-and Postprocessing) and two finer halo integrals added to Postprocessing,
-with one set of derivatives and the same simulated noise. The results are
-advisory: no threshold selects a setting, and the covariance used for
-inference stays unchanged.
+These tests measure how numerical errors in the Fourier 3×2pt
+covariance change the cosmological constraints, with one set of
+derivatives and the same simulated noise; the
+[data-vector tests](../data_vector/README.md) measure errors in the
+mean prediction. The shared test units README of Cosmolike Core,
+section "Covariance tests" (in this guide, the shared section),
+explains the method; the results are advisory, and no threshold
+selects a setting.
 
 ## Running the tests <a name="running"></a>
 
@@ -38,8 +30,9 @@ README of Cosmolike Core, section "Running the covariance tests", with
 `COCOA_PROJECT=roman_kl`.
 
 The runs write into the project's `projects/roman_kl/chains/` folder; the
-paths below start at `chains/`. On a cluster, follow the shared section's
-FAQ "How do I run the covariance tests on a cluster?" with the same key.
+paths below start at `chains/`. On a cluster, follow the
+shared test units README of Cosmolike Core, FAQ "How do I run the
+covariance tests on a cluster?", with the same key.
 This project's [UofA example](run_uofa.sbatch) asks for one node for
 five hours: ten MPI ranks with nine threads each, five per socket,
 compute the derivatives, and two ranks with 45 threads each build the
@@ -52,13 +45,17 @@ matrices and run the [cap scan](#fourier_covariance_caps).
 The [accuracy driver](check_accuracy.py) computes the full 3×2pt
 derivative matrix once, in 37 columns, at the **Highest** setting of
 the [data-vector Fisher ladder](../check_fom_convergence.py), with both
-non-Limber early exits off:
+non-Limber early exits off (Table 1).
 
-    accuracyboost: 3
-    integration_accuracy: 2
-    nonlimber_accuracyboost: 32
-    CAMB AccuracyBoost: 3
-    CAMB k_per_logint: 75
+**Table 1.** The settings of the fixed data-vector derivatives.
+
+| Setting | Value |
+| --- | ---: |
+| CosmoLike `accuracyboost` | 3 |
+| CosmoLike `integration_accuracy` | 2 |
+| CosmoLike `nonlimber_accuracyboost` | 32 |
+| CAMB `AccuracyBoost` | 3 |
+| CAMB `k_per_logint` | 75 |
 
 The [3×2pt Evaluate model](../../EXAMPLE_EVALUATE3.yaml) has a neutrino
 mass of 0.06 eV and varies both dark-energy coordinates around ΛCDM. The
@@ -80,7 +77,7 @@ data-vector accuracy has not been measured. The selected diagnostic uses
 one fiducial, so its Postprocessing label does not certify a broad-prior
 postprocessing setting. No production YAML is changed.
 
-**Table 1.** The three inputs share the production survey, noise and
+**Table 2.** The three inputs share the production survey, noise and
 [base integration settings](../../covariance/default.yaml). The Gaussian
 Limber rule is common to every galaxy and shear pair. The covariance's
 Fourier bands, signal cutoff and non-Limber correction stay fixed.
@@ -102,7 +99,7 @@ Fourier bands, signal cutoff and non-Limber correction stay fixed.
 | Likelihood `kmax_boltzmann` in inverse Mpc | 7.5 | 23.75 | 40 |
 | Effective CAMB range in inverse Mpc | 10 | 47.5 | 120 |
 
-**How to read Table 1.** Accuracy increases from left to right. The last
+**How to read Table 2.** Accuracy increases from left to right. The last
 five rows set the CAMB calculation and the rows above them the CosmoLike
 one; the shared section, "The three profiles and the halo refinements",
 says what each control does. One Gaussian radial rule serves every galaxy
@@ -122,12 +119,11 @@ boost.
 
 ### How much does the halo quadrature matter?
 
-The three profiles of Table 1 all use 96 halo nodes. Two more covariances
-repeat Postprocessing with only `integration_accuracy_halo` raised. The
-shared section, "The three profiles and the halo refinements", lists what
-this control refines and how to read each pair.
+Two more covariances repeat Postprocessing with only
+`integration_accuracy_halo` raised; the shared section, "The three
+profiles and the halo refinements", says what this control refines.
 
-**Table 2.** The halo check reuses the Postprocessing matrix from Table 1
+**Table 3.** The halo check reuses the Postprocessing matrix from Table 2
 and adds two finer integration rules.
 
 | Matrix | Halo level | Nodes per radial, mass and tree panel | Tree panels |
@@ -195,12 +191,15 @@ mean predictions separately.
 
 The 20 Fourier bands end at integer multipole **4000**, inclusive. A cap
 at or above 4000 has the same measured Gaussian spectrum here; equality
-from 4000 through 5000 is a coverage check. The scan checks the saved
+from 4000 through 5000 is a coverage check.
+
+The scan checks the saved
 MCMC FKEM Gaussian matrix against its replay, tests field-spectrum
 symmetry and positive observed field eigenvalues, and requires each
 retained total covariance to pass the FoM solve. It records the smallest
 signal and observed field eigenvalues, including any negative signal
 mode. These checks do not certify the physical SSC/cNG approximation.
+
 The SVD scan is restricted to linear galaxy bias, zero lens magnification,
 zero RSD, zero intrinsic alignment and massless neutrinos.
 
