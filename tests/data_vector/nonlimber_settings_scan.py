@@ -1,5 +1,14 @@
 """Compare non-Limber galaxy spectra at common Roman KL cosmologies.
 
+How to read this file
+---------------------
+Start at main and follow --fourier-cap-scan for the end-to-end check.
+cap_engine_inputs assembles the broad and focused points. The shared
+fourier_scans.run compares all cutoffs at those same cosmologies.
+For a separate study of the SVD rank or of clustering alone, follow
+_run_legacy_scan to save_engine_caps. These studies vary different
+settings and write their own results.
+
 The default run compares FKEM multipole caps on the named 50-row bank.
 With --focused it evaluates the 25 conditional Fisher draws instead.
 Roman KL measures Fourier band powers and its Fourier computations do
@@ -197,25 +206,31 @@ def project_relative(path):
 
 
 def prepare_environment():
+    """Check the Cocoa runtime before opening survey inputs."""
     return scan_helpers.prepare_environment(
         u=u,
     )
 
+
 def build_model(info):
+    """Build a model from the resolved Roman KL likelihood and CAMB settings."""
     return scan_helpers.build_model(
         info=info,
         u=u,
     )
 
+
 def evaluate_point(
     model,  # the Cobaya model
     point,  # {sampled name: value}
 ):
+    """Set the current cosmology before comparing projection cutoffs."""
     return scan_helpers.evaluate_point(
         model=model,
         point=point,
         u=u,
     )
+
 
 def vector_reader(model):
     """Return what the scan needs to read and score the data vector.
@@ -1318,7 +1333,12 @@ def save_engine_caps(
             raise ValueError("Invalid full-vector or single-probe prediction distance.")
         pairs.append(f"{tags[i]}_vs_{tags[j]}")
         scores.append(components)
+    # Fix the column order once. Every saved row must line up with the
+    # parameter names even if the point dictionaries were built differently.
     names = list(inputs["points"][0])
+    values = []
+    for point in inputs["points"]:
+        values.append([point[key] for key in names])
     archive = output.with_suffix(".npz")
     np.savez_compressed(
         archive,
@@ -1331,7 +1351,7 @@ def save_engine_caps(
         labels=inputs["labels"],
         groups=inputs["groups"],
         names=names,
-        values=[[p[k] for k in names] for p in inputs["points"]],
+        values=values,
         settings_json=json.dumps(settings, sort_keys=True),
         clustering_only=settings[0].get("gg_only", False),
         full_radial=settings[0].get("full_radial", False),
