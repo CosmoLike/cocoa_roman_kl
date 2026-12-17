@@ -8,80 +8,80 @@ their presence here does not change the numerical conclusions in the guide.
 
 ## Figures shown in the guide
 
-### CFASTPT versus the default and refined FAST-PT grids at 30 TATT points, under the MCMC and raised numerical settings
+### Figure 1. CFASTPT versus the default and refined FAST-PT grids at 30 TATT points, under the MCMC and raised numerical settings
 
 <img src="figures/fastpt_grid_comparison.png" width="700" alt="CFASTPT versus the default and refined FAST-PT grids at 30 TATT points, under the MCMC and raised numerical settings">
 
 
-### Distances from the EuclidEmulator2 prediction across ten cosmologies
+### Figure 2. Distances from the EuclidEmulator2 prediction across ten cosmologies
 
 <img src="figures/hmcode2020_vs_ee2.png" width="700" alt="Distances from the EuclidEmulator2 prediction across ten cosmologies">
 
 [PDF version](figures/hmcode2020_vs_ee2.pdf)
 
 
-### Ten shear comparisons against the original EE2 across matter density and primordial amplitude
+### Figure 3. Ten shear comparisons against the original EE2 across matter density and primordial amplitude
 
 <img src="figures/ee2_modifications/ee2_modifications.png" width="700" alt="Ten shear comparisons against the original EE2 across matter density and primordial amplitude">
 
 
-### Highest retained Fourier band across shear and galaxy–shear redshift pairs at each scale cut
+### Figure 4. Highest retained Fourier band across shear and galaxy–shear redshift pairs at each scale cut
 
 <img src="figures/fourier_scale_cuts/fourier_scale_cuts.png" width="700" alt="Highest retained Fourier band across shear and galaxy–shear redshift pairs at each scale cut">
 
 [PDF version](figures/fourier_scale_cuts/fourier_scale_cuts.pdf)
 
 
-### Roman KL: 17 native settings, worst broad-prior errors, and runtime relative to level 7 with local multipliers of 2
+### Figure 5. Roman KL: 17 native settings, worst broad-prior errors, and runtime relative to level 7 with local multipliers of 2
 
 <img src="figures/native_integration_candidates.png" width="700" alt="Roman KL: 17 native settings, worst broad-prior errors, and runtime relative to level 7 with local multipliers of 2">
 
 
-### Roman KL seed 140: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 30 measured configurations
+### Figure 6. Roman KL broad draw examined by the cost diagnostic: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 30 measured configurations
 
-<img src="figures/accuracy_diagnostic/accuracy_cost.png" width="700" alt="Roman KL seed 140: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 30 measured configurations">
+<img src="figures/accuracy_diagnostic/accuracy_cost.png" width="700" alt="Roman KL broad draw examined by the cost diagnostic: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 30 measured configurations">
 
 
-### Combined numerical accuracy at 50 broad and 25 joint Fisher-focused cosmologies
+### Figure 7. Combined numerical accuracy at 50 broad and 25 joint Fisher-focused cosmologies
 
 <img src="figures/accuracy_nmodels75_example2_seed137.png" width="700" alt="Combined numerical accuracy at 50 broad and 25 joint Fisher-focused cosmologies">
 
 
-### Roman KL shear band-power change when redshifts are assigned at the cell midpoint
+### Figure 8. Roman KL shear band-power change when redshifts are assigned at the cell midpoint
 
 <img src="photoz_zmid_dcl.png" width="700" alt="Roman KL shear band-power change when redshifts are assigned at the cell midpoint">
 
 
-### Roman KL shear band-power changes for alternative redshift interpolation schemes
+### Figure 9. Roman KL shear band-power changes for alternative redshift interpolation schemes
 
 <img src="photoz_interp_dcl.png" width="700" alt="Roman KL shear band-power changes for alternative redshift interpolation schemes">
 
 
-### Clustering projection at six caps, fixed quadratic bias
+### Figure 10. Clustering projection at six caps, fixed quadratic bias
 
 <img src="figures/nonlimber_clustering_caps.png" width="700" alt="Clustering projection at six caps, fixed quadratic bias">
 
 
-### Roman KL FKEM versus SVD rank 16 with ten free quadratic biases at matched clustering cap 600
+### Figure 11. Roman KL FKEM versus SVD rank 16 with ten free quadratic biases at matched clustering cap 600
 
 <img src="figures/nonlimber_bias/bias_comparison.png" width="700" alt="Roman KL FKEM versus SVD rank 16 with ten free quadratic biases at matched clustering cap 600">
 
 
-### Comparison of galaxy-clustering predictions across ten free quadratic biases
+### Figure 12. Comparison of galaxy-clustering predictions across ten free quadratic biases
 
 <img src="figures/nonlimber_bias/all_gg_engines.png" width="700" alt="Comparison of galaxy-clustering predictions across ten free quadratic biases">
 
 [PDF version](figures/nonlimber_bias/all_gg_engines.pdf)
 
 
-### Roman KL shear EMUL2 prediction distances from CAMB
+### Figure 13. Roman KL shear EMUL2 prediction distances from CAMB
 
 <img src="figures/emulator_precision.png" width="700" alt="Roman KL shear EMUL2 prediction distances from CAMB">
 
 [PDF version](figures/emulator_precision.pdf)
 
 
-### Roman KL joint EMUL2 prediction distances from CAMB
+### Figure 14. Roman KL joint EMUL2 prediction distances from CAMB
 
 <img src="figures/emulator_precision_3x2pt.png" width="700" alt="Roman KL joint EMUL2 prediction distances from CAMB">
 

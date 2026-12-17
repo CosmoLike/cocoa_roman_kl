@@ -690,9 +690,10 @@ checks and the accepted range of `integration_accuracy`, with
 #### All-settings cost diagnostic <a name="accuracy_cost"></a>
 
 The diagnostic examines one broad draw of the
-[combined numerical-accuracy check](#nmodels_results): the draw with
-largest $`A_s b_i^2/(A_s b_i^2)_{\rm fid}=7.7`$ and
-$`\Delta\chi^2=0.93`$. Inspect the selected settings before timing.
+[combined numerical-accuracy check](#nmodels_results): the draw that
+`--seed 140` selects below. The diagnostic record gives its
+$`A_s b_i^2/(A_s b_i^2)_{\rm fid}`$ and its $`\Delta\chi^2`$. Inspect the
+selected settings before timing.
 
 Run Steps :one: to :three: of the shared test units README of
 Cosmolike Core, section "Running the N-random-models check", part
