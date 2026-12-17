@@ -41,7 +41,8 @@ Run from the Cocoa/ folder (start_cocoa.sh sourced):
         --fourier-cap-scan --dry-run
 
 The records: the default scan writes nonlimber_settings_scan.txt in
-tests/data_vector/ (with --focused, nonlimber_settings_scan_focused.txt)
+chains/nonlimber_settings_scan/ (with --focused,
+nonlimber_settings_scan_focused.txt)
 and an .npz of the same stem; a cap study writes
 chains/nonlimber_<study>.npz and .png; the Fourier cap scan writes into
 chains/fourier_cap_scan/.
@@ -165,10 +166,11 @@ RECORDED_LIKELIHOOD_KEYS = (
     "nonlimber_tolerance_gg",
 )
 
-# The record, next to this script; rewritten by every complete run.
+# The default record is rewritten by every complete direct scan.
 RECORD_FILE = os.path.join(
-    TESTS_DIR,
-    "data_vector",
+    os.path.dirname(TESTS_DIR),
+    "chains",
+    "nonlimber_settings_scan",
     "nonlimber_settings_scan.txt",
 )
 
@@ -1385,7 +1387,7 @@ def plot_cap_comparison(source, output):
     """
     import matplotlib as mpl
     import matplotlib.pyplot as plt
-    from shared_test_units.nonlimber_bias import set_figure_style
+    from shared_test_units.plot_style import set_figure_style
 
     with np.load(source) as saved:
         pairs = saved['pairs'].tolist()
@@ -1623,7 +1625,11 @@ def main():
     if args.redraw_engine_caps:
         if args.mpi or cap_study or args.focused:
             parser.error("Redrawing takes a saved archive and one process.")
-        figure = args.output or args.redraw_engine_caps.with_suffix(".png")
+        figure = args.output
+        if figure is None:
+            figure = Path(RECORD_FILE).parent / args.redraw_engine_caps.with_suffix(
+                ".png").name
+            figure.parent.mkdir(parents=True, exist_ok=True)
         if figure.suffix != ".png":
             parser.error("Use a .png path for the redrawn figure.")
         plot_cap_comparison(args.redraw_engine_caps, figure)
@@ -1643,6 +1649,7 @@ def main():
         output = Path(RECORD_FILE)
         if args.focused:
             output = output.with_stem(output.stem + "_focused")
+        output.parent.mkdir(parents=True, exist_ok=True)
     output = output.resolve()
     if cap_study and output.suffix != ".npz":
         parser.error("The matched engine study writes an .npz archive and a .png figure.")

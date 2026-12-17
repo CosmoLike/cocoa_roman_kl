@@ -2,10 +2,9 @@
 
 A mask file has one line per data-vector entry, "index value", with
 value 1.0 for an entry the likelihood uses and 0.0 for one it ignores
-(chi2 sums over the 1.0 entries only). Run in data/, this script
-rewrites ones.mask byte for byte; tests/frozen/data/ keeps its own
-copies, pinned by the test manifest, which change only when the frozen
-state is regenerated.
+(chi2 sums over the 1.0 entries only). The script writes ones.mask to
+chains/calculate_mask/ by default. Use --output-dir to choose another
+folder. tests/frozen/data/ keeps its own pinned copy.
 
 The layout of roman_kl_3x2.dataset has n_cl = 20 multipole bands,
 log-spaced between l = 20 and 4000, 10 lens and 10 source tomographic
@@ -20,7 +19,20 @@ To run (from projects/roman_kl/data/, any Python with numpy):
 
     python calculate_mask.py
 """
+import argparse
+from pathlib import Path
+
 import numpy as np
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--output-dir",
+    type=Path,
+    default=Path(__file__).resolve().parent.parent / "chains/calculate_mask",
+    help="folder for the generated mask",
+)
+output_dir = parser.parse_args().output_dir
+output_dir.mkdir(parents=True, exist_ok=True)
 
 # ---- input: must equal n_cl, lens_ntomo and source_ntomo of data/*.dataset
 N_CL   = 20  # Number of C_ell bins (log-spaced in [l_min, l_max])
@@ -43,7 +55,7 @@ def nblocks(ggl_exclude):
   return N_SHEAR + (N_LENS * N_SRC - len(ggl_exclude)) + N_LENS
 
 def save_mask(
-    filename,  # output path relative to the working directory
+    filename,  # output path
     mask,  # one zero or one per data-vector entry
 ):
   """Write one mask file: "index value" lines, the value printed as 1.0 or 0.0.
@@ -52,7 +64,7 @@ def save_mask(
   values as the two columns of the file.
 
   Arguments:
-    filename = output path, relative to the working directory.
+    filename = output path.
     mask     = 1D array of 0.0 and 1.0, one value per data-vector entry.
 
   Returns:
@@ -71,4 +83,4 @@ GGL_EXCLUDE = [[i, j] for i in range(N_LENS) for j in range(i + 1)]
 NDATA = nblocks(GGL_EXCLUDE) * N_CL
 
 # ones.mask: every entry of the layout kept (roman_kl_3x2.dataset)
-save_mask("ones.mask", np.ones(NDATA))
+save_mask(output_dir / "ones.mask", np.ones(NDATA))

@@ -309,31 +309,9 @@ def main(
     points_file = args.points.resolve() if args.points is not None else None
     title = "Roman KL - Cosmic shear" if "shear" == args.probe else "Roman KL - 3x2pt"
     if not fisher and (mpi_comm is None or 0 == mpi_comm.Get_rank()):
-        import matplotlib
+        from shared_test_units.plot_style import set_emulator_figure_style
 
-        matplotlib.rcParams['mathtext.fontset'] = 'stix'
-        matplotlib.rcParams['font.family'] = 'STIXGeneral'
-        matplotlib.rcParams['mathtext.rm'] = 'Bitstream Vera Sans'
-        matplotlib.rcParams['mathtext.it'] = 'Bitstream Vera Sans:italic'
-        matplotlib.rcParams['mathtext.bf'] = 'Bitstream Vera Sans:bold'
-        matplotlib.rcParams['xtick.bottom'] = True
-        matplotlib.rcParams['xtick.top'] = False
-        matplotlib.rcParams['ytick.right'] = False
-        matplotlib.rcParams['axes.edgecolor'] = 'black'
-        matplotlib.rcParams['axes.linewidth'] = '1.0'
-        matplotlib.rcParams['axes.labelsize'] = 'medium'
-        matplotlib.rcParams['axes.grid'] = True
-        matplotlib.rcParams['grid.linewidth'] = '0.0'
-        matplotlib.rcParams['grid.alpha'] = '0.18'
-        matplotlib.rcParams['grid.color'] = 'lightgray'
-        matplotlib.rcParams['legend.labelspacing'] = 0.77
-        matplotlib.rcParams['savefig.bbox'] = 'tight'
-        matplotlib.rcParams['savefig.format'] = 'pdf'
-        matplotlib.rcParams['axes.labelsize'] = 24
-        matplotlib.rcParams['xtick.labelsize'] = 22
-        matplotlib.rcParams['ytick.labelsize'] = 19
-        matplotlib.rcParams['legend.fontsize'] = 22
-        matplotlib.rcParams['figure.titlesize'] = 26
+        set_emulator_figure_style()
     if args.plot_only is not None:
         if mpi_comm is not None and 0 != mpi_comm.Get_rank():
             sys.exit(0)

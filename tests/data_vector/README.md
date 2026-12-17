@@ -1064,7 +1064,6 @@ Use Bash in the main `cocoa/Cocoa/` directory with Cocoa activated
 measured runs (Steps :three: and :four:) time the configurations and
 refuse another count; on a machine with fewer than five cores, set
 `OMP_NUM_THREADS` and `COCOA_TEST_OMP_THREADS` to the number of cores.
-The published record was timed with four threads.
 
 - Linux
 
@@ -1081,18 +1080,19 @@ The published record was timed with four threads.
 **Step :two:**: Check the parameter point and controls without building models.
 
 ```bash
-python projects/roman_kl/tests/data_vector/test_accuracy.py diagnose --seed 140 --dry-run
+python projects/roman_kl/tests/data_vector/test_accuracy.py diagnose --seed 140 --native-selection projects/roman_kl/tests/data_vector/figures/native_integration_selection.txt --dry-run
 ```
 
 **Step :three:**: Measure the grid of settings against the high-controls
-vector with local multipliers ×1, and time ten different points after a
+vector with local multipliers ×1, and time one changing point after a
 warm-up. The high controls are the values of the
 [raised settings table](#accuracy_raised_settings). Use a new
 directory.
 
 ```bash
 python projects/roman_kl/tests/data_vector/test_accuracy.py diagnose \
-  --seed 140 --output /tmp/roman_kl_accuracy_base
+  --seed 140 --native-selection projects/roman_kl/tests/data_vector/figures/native_integration_selection.txt \
+  --output projects/roman_kl/chains/accuracy_diagnostic/base
 ```
 
 **Step :four:**: Score the saved vectors again against the high-controls
@@ -1103,15 +1103,15 @@ rerunning the first control grid.
 
 ```bash
 python projects/roman_kl/tests/data_vector/test_accuracy.py diagnose \
-  --seed 140 --refine-from /tmp/roman_kl_accuracy_base \
+  --seed 140 --refine-from projects/roman_kl/chains/accuracy_diagnostic/base \
   --native-selection projects/roman_kl/tests/data_vector/figures/native_integration_selection.txt \
-  --output /tmp/roman_kl_accuracy_refined
+  --output projects/roman_kl/chains/accuracy_diagnostic/refined
 ```
 
-**Step :five:**: Redraw the published figure from saved scores and timings.
+**Step :five:**: Redraw the measured figure from saved scores and timings.
 
 ```bash
-python projects/roman_kl/tests/data_vector/test_accuracy.py diagnose --replot projects/roman_kl/tests/data_vector/figures/accuracy_diagnostic
+python projects/roman_kl/tests/data_vector/test_accuracy.py diagnose --replot projects/roman_kl/chains/accuracy_diagnostic/refined
 ```
 
 <img src="figures/accuracy_diagnostic/accuracy_cost.png" width="900" alt="Roman KL seed 140: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 30 measured configurations">
@@ -1136,7 +1136,7 @@ the two references, and blue circles pass. The gray reference has zero
 distance by definition. The two time panels have different
 denominators: the full time relative to the full time of the reference,
 and the CosmoLike time relative to the CosmoLike time of the reference.
-The two percentages therefore cannot be subtracted from each other. Each timing is a mean over ten different
+The two percentages therefore cannot be subtracted from each other. Each timing in the linked record is a mean over ten different
 cosmology and nuisance points after a warm-up, with four OpenMP threads
 and one BLAS thread.
 [Scores and timings](figures/accuracy_diagnostic/diagnostic.json) ·
@@ -1147,7 +1147,7 @@ and one BLAS thread.
 
 The diagnostic needs a configured Roman KL Gaussian likelihood
 with a CAMB model. It needs a YAML file that gives the value of every
-sampled parameter at the target point. It also needs ten more rows with
+sampled parameter at the target point. It also needs one more row with
 different cosmologies and nuisance values inside the priors of that
 model. For a runnable CPL example (dark energy with an equation of
 state linear in the scale factor), take the first saved broad draw.
@@ -1164,16 +1164,18 @@ import yaml
 bank = Path("projects/roman_kl/tests/fisher_reference/3x2pt")
 row = np.genfromtxt(bank / "prior_25_joint.txt", names=True)[0]
 point = {key: float(row[key]) for key in row.dtype.names}
-Path("/tmp/roman_kl_cpl_point.yaml").write_text(yaml.safe_dump(point))
+target = Path("projects/roman_kl/chains/accuracy_diagnostic/cpl_point.yaml")
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text(yaml.safe_dump(point))
 PYPOINT
 ```
 
-**Step :two:**: Copy the header line and the first ten focused rows,
-which set the timing points.
+**Step :two:**: Copy the header line and the first focused row,
+which sets the timing point.
 
 ```bash
-head -n 11 projects/roman_kl/tests/fisher_reference/3x2pt/focused_25_joint.txt \
-  > /tmp/roman_kl_cpl_timing.txt
+head -n 2 projects/roman_kl/tests/fisher_reference/3x2pt/focused_25_joint.txt \
+  > projects/roman_kl/chains/accuracy_diagnostic/cpl_timing.txt
 ```
 
 **Step :three:**: Print the resolved configuration, priors, coordinates
@@ -1182,11 +1184,13 @@ and candidate settings without evaluating models.
 ```bash
 python projects/roman_kl/tests/data_vector/test_accuracy.py diagnose \
   --config projects/roman_kl/tests/fisher_reference/3x2pt/benchmark.yaml \
-  --point /tmp/roman_kl_cpl_point.yaml --timing-points /tmp/roman_kl_cpl_timing.txt --dry-run
+  --point projects/roman_kl/chains/accuracy_diagnostic/cpl_point.yaml \
+  --timing-points projects/roman_kl/chains/accuracy_diagnostic/cpl_timing.txt \
+  --native-selection projects/roman_kl/tests/data_vector/figures/native_integration_selection.txt --dry-run
 ```
 
 **Step :four:**: Run the measurements: repeat Step :three: with
-`--output /tmp/roman_kl_cpl_accuracy` in place of `--dry-run`.
+`--output projects/roman_kl/chains/accuracy_diagnostic/cpl_base` in place of `--dry-run`.
 
 For another dark-energy model in the code, supply its own
 YAML and both sets of coordinates. Check that its refined reference

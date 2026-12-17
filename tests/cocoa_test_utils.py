@@ -220,6 +220,9 @@ NMODELS_FOCUSED_POINT_TABLES = {
         "5647febeb3585e7608aab5cc55be6048c4e2483e0a3b67c7092d06b9948ff9ff",
     ),
 }
+# Only the standalone cost diagnostic takes its timing row from this
+# archived, file-pinned joint 95% bank.
+ACCURACY_DIAGNOSTIC_ARCHIVED_TIMING = True
 
 NATIVE_SCAN_CAMB = {
     "AccuracyBoost": 1.05,
