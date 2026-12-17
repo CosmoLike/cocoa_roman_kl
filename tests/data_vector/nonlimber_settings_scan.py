@@ -28,7 +28,7 @@ Use --output to select the record, --mpi to distribute points, and
 
 --fourier-cap-scan is a separate study: the matched 3x2pt mean at caps up
 to 5000 at the fiducial, 25 broad and 25 focused points
-(shared_test_units/fourier_cap_scan.py); stage 2 of run_end_to_end.sh
+(shared_test_units/fourier_scans.py); stage 2 of run_end_to_end.sh
 runs it.
 
 Run from the Cocoa/ folder (start_cocoa.sh sourced):
@@ -86,8 +86,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(TESTS_DIR), "interface"))
 import cocoa_test_utils as u
 
 import numpy as np
-from shared_test_units import nonlimber_scan_common as scan_helpers
-from shared_test_units.nonlimber_scan_common import (
+from shared_test_units import nonlimber_checks as scan_helpers
+from shared_test_units.nonlimber_checks import (
     compared_keys,
     format_number,
     sha256_of_file,
@@ -298,7 +298,7 @@ def load_scan_inputs(focused=False):
             u.EXAMPLES[example]["frozen_module"],
         )
     if focused:
-        from shared_test_units.fourier_cap_scan import archived_focused_points
+        from shared_test_units.fourier_scans import archived_focused_points
 
         focused_tables = getattr(u, "NMODELS_FOCUSED_POINT_TABLES", {})
         if example not in focused_tables:
@@ -1583,7 +1583,7 @@ def main():
             parser.error("Choose the Fourier cap scan or a legacy cap study.")
         if args.focused or args.redraw_engine_caps or args.archived_points:
             parser.error("The Fourier cap scan reads both named point banks itself.")
-        from shared_test_units.fourier_cap_scan import run
+        from shared_test_units.fourier_scans import run
 
         prepare_environment()
         inputs = cap_engine_inputs()
@@ -1615,6 +1615,22 @@ def main():
             mpi=args.mpi,
             dry_run=args.dry_run,
         )
+    return _run_legacy_scan(args, parser)
+
+
+def _run_legacy_scan(
+    args,  # parsed CLI options
+    parser,  # parser for mode-specific errors
+):
+    """Run the default cap comparison and the saved cap/SVD studies.
+
+    Arguments:
+      args   = parsed command-line options.
+      parser = parser used to reject incompatible options.
+
+    Returns:
+      the process exit status.
+    """
     if args.dry_run:
         parser.error("--dry-run requires --fourier-cap-scan.")
     if sum((args.engine_caps, args.clustering_caps, args.radial_ranks)) > 1:

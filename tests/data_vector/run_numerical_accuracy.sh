@@ -43,7 +43,7 @@ if begin_stage 2 "integration and projection accuracy"; then
   STEP_THREADS="${CAP_THREADS:?}"
   if [ "${CAP_BINDING:-}" = 1 ]; then
     run_step fourier_cap_preflight "${CAP_RANKS:?}" \
-      "${CORE_DIR:?}/shared_test_units/worker_preflight.py" "${PROJECT_DIR:?}" \
+      "${CORE_DIR:?}/shared_test_units/worker_process.py" --preflight "${PROJECT_DIR:?}" \
       --ranks "${CAP_RANKS:?}" --threads "${STEP_THREADS:?}" \
       --directory "${RUN_DIR:?}" \
       || { error "STEP FAILED: fourier_cap_preflight"; return 1; }

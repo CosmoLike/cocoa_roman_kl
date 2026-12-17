@@ -47,7 +47,7 @@ Started as a script, the first argument selects one mode:
         redraw the native figure from saved tables, without a model;
     diagnose [--mpi] [--seed N] ...
         the complete-model cost diagnostic
-        (shared_test_units/accuracy_diagnostic.py; diagnose --help lists
+        (shared_test_units/accuracy_and_grid.py; diagnose --help lists
         its options).
 
 A mode on MPI ranks starts with mpirun:
@@ -102,7 +102,7 @@ os.environ["OMP_NUM_THREADS"] = os.environ.get("COCOA_TEST_OMP_THREADS", "4")
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
-from shared_test_units import native_accuracy
+from shared_test_units import accuracy_and_grid as native_accuracy
 import numpy as np
 import shared_test_units as cct
 from shared_test_units import projection_suites

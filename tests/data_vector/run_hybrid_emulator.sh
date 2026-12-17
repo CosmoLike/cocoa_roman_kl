@@ -11,7 +11,7 @@ fi
 # $(...), a subshell, so the folder of this shell does not change, and
 # pwd -P prints it with every symbolic link resolved.
 #
-# benchmark_prepare (survey_benchmarks.py prepare) writes the settings
+# benchmark_prepare (survey_reporting.py benchmarks prepare) writes the settings
 # the selections chose into the run's copy of the saved benchmarks,
 # RUN/tests/fisher_reference/, and into the live E5 yamls of RUN/yamls/.
 # --benchmark-root points compare_emulator_camb.py at that copy; with
@@ -40,7 +40,7 @@ fi
 if begin_stage 7 "hybrid-emulator test: EMUL2 against CAMB"; then
   STEP_THREADS="${THREADS:?}"
   RUN_ABS="$(cd "${RUN_DIR:?}" && pwd -P)" || return 1
-  run_step benchmark_prepare 1 "${CORE_DIR:?}/shared_test_units/survey_benchmarks.py" \
+  run_step benchmark_prepare 1 "${CORE_DIR:?}/shared_test_units/survey_reporting.py" benchmarks \
     prepare \
     --project "${PROJECT_DIR:?}" \
     --run "${RUN_ABS:?}" \

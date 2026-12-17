@@ -1,4 +1,16 @@
-"""Numerical and matrix checks shared by the survey covariance runners."""
+"""Check covariance matrix algebra and numerical profile settings.
+
+The shared small-matrix tests reject malformed covariance components
+and check a masked solve with an analytic answer. A figure of merit
+(FoM) summarizes a parameter constraint. This project's profile test
+checks the ordinary, midpoint, and postprocessing settings plus two
+finer halo integration trials.
+
+Imported test_* functions become module globals, which is how pytest
+discovers and runs their shared checks here. Run from Cocoa/:
+
+  python -m pytest projects/roman_kl/tests/covariance/test_fom_accuracy.py
+"""
 
 from pathlib import Path
 import sys
@@ -6,7 +18,8 @@ import sys
 CORE = Path(__file__).resolve().parents[4] / "external_modules/code/cosmolike_core"
 sys.path.insert(0, str(CORE))
 
-from shared_test_units.covariance_checks import (
+# Pytest collects these imported test_* names as this module's tests.
+from shared_test_units.tests.test_covariance_and_fourier import (
     test_combined_change_cannot_hide_behind_small_steps,
     test_corrupt_covariance,
     test_default_meets_full_screen,
@@ -32,7 +45,7 @@ def test_survey_profiles_match_the_covariance_run(tmp_path):
     """Check both ladders through the production settings reader without CAMB."""
     from accuracy_profiles import profiles
     from test_command_line import input_info, load_run_configuration, survey, write_input
-    from shared_test_units.covariance_profiles import controls, resolve
+    from shared_test_units.covariance_fom_and_checks import controls, resolve
 
     settings, _ = load_run_configuration(
         filename=write_input(tmp_path=tmp_path, info=input_info()),
@@ -40,6 +53,8 @@ def test_survey_profiles_match_the_covariance_run(tmp_path):
     )
     cases = profiles()
     assert tuple(cases) == ("mcmc", "midpoint", "postprocessing", "halo_128", "halo_256")
+    # Entries are Limber nodes, multipole cap, non-Limber cap, radial
+    # nodes, and CAMB kmax; Fourier cases also record core boost.
     expected = {
         "mcmc": (128, 100000, 4000, 8193, 10, 1),
         "midpoint": (256, 100000, 4000, 8193, 47.5, 2),
@@ -60,6 +75,8 @@ def test_survey_profiles_match_the_covariance_run(tmp_path):
         assert trial["cosmology"]["mnu"] == 0
         assert trial["cosmology"]["pk_z_refinement"] == 1
 
+    # Halo trials start from postprocessing and change the mass-integral
+    # accuracy while keeping the other covariance controls fixed.
     post = cases["postprocessing"]
     reference = controls(settings=resolve(original=settings, profile=post))
     assert reference["integration_accuracy_halo"] == 0
@@ -73,7 +90,10 @@ def test_survey_profiles_match_the_covariance_run(tmp_path):
         assert trial["radial_nquad"] == trial["tree_nquad"] == nodes
         assert trial["halo_mass_nquad"] == nodes
         actual = controls(settings=trial)
-        assert actual["accuracy_parameters"].pop("integration_accuracy_halo") == level
+        halo_level = actual["accuracy_parameters"].pop(
+            "integration_accuracy_halo"
+        )
+        assert level == halo_level
         for field in ("integration_accuracy_halo", "tree_npanel", "radial_nquad",
                       "tree_nquad", "halo_mass_nquad"):
             actual[field] = reference[field]

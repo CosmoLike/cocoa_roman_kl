@@ -9,7 +9,7 @@ Limber radial rule. Two further profiles change only halo quadrature.
 
 from pathlib import Path
 
-from shared_test_units.covariance_profiles import measured_profiles
+from shared_test_units.covariance_fom_and_checks import measured_profiles
 
 
 def profiles():

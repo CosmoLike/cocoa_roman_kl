@@ -3,7 +3,7 @@
 The end-to-end run (run_end_to_end.sh) writes no yaml of the repository:
 its selections write their choices into the run's working copies,
 RUN/yamls/. This file is the command line of the shared module
-cosmolike_core/shared_test_units/survey_settings.py, which documents
+cosmolike_core/shared_test_units/survey_reporting.py, which documents
 how a yaml is edited. Two modes:
 
   - --compare-yamls WORKING_COPIES --output REPORT: write the settings
@@ -32,7 +32,7 @@ import sys
 # data_vector/, then tests/, roman_kl/, projects/ and Cocoa/
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "external_modules/code/cosmolike_core"))
-from shared_test_units.survey_settings import main
+from shared_test_units.survey_reporting import main
 
 
 # __name__ is "__main__" only when this file runs directly as a script.

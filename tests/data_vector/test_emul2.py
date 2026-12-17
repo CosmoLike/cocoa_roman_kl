@@ -81,7 +81,7 @@ def test_emul2_runtime_providers(filename):
     from pathlib import Path
     import cocoa_test_utils as u
     import cosmolike_roman_kl_interface as ci
-    from shared_test_units.emul2_provider_check import check_runtime_providers
+    from shared_test_units.small_suites import check_runtime_providers
 
     project = Path(__file__).resolve().parents[2]
     original, sigma8, thread_counts = check_runtime_providers(
@@ -250,7 +250,7 @@ class TestHybridEmulator(unittest.TestCase):
         project = Path(__file__).resolve().parents[2]
         root = project.parents[1]
         sys.path.insert(0, str(root / "external_modules/code/cosmolike_core"))
-        from shared_test_units.emul2_comparison import run_hybrid_comparison
+        from shared_test_units.small_suites import run_hybrid_comparison
 
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         output = project / "chains/hybrid_emulator_tests" / (

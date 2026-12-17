@@ -1,11 +1,15 @@
 """Check real-space and Fourier covariance assembly and comparison to likelihood data.
 
 The shared checks run against this project's compiled interface.
+
+Run from Cocoa/:
+
+  python -m pytest projects/roman_kl/tests/covariance/test_covariance_survey.py
 """
 
 import survey_inputs
 from survey_inputs import ci
-from shared_test_units.covariance_suites.survey import build_survey
+from shared_test_units.covariance_suites.survey_and_cli import build_survey
 
 import numpy as np
 from cosmolike_notebook_utils.covariance.survey import observable_rows
@@ -33,6 +37,7 @@ def test_observable_layout():
     assert 2200 == (55 + 45 + 10)*20
 
 
+# Pytest collects the bound test functions assigned at module scope.
 (
     test_compressed_transform,
     test_complete_connected_projection,

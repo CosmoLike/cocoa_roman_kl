@@ -12,7 +12,7 @@ if [ "${WITH_FISHER:?}" = 1 ]; then
     #   3x2pt_tatt -> 3x2pt
     PROBE="${LABEL%_tatt}"
     run_step "fisher_prepare_${LABEL}" 1 \
-      "${CORE_DIR:?}/shared_test_units/survey_fisher.py" \
+      "${CORE_DIR:?}/shared_test_units/survey_reporting.py" fisher \
       --project "${PROJECT_DIR:?}" \
       --case "${LABEL}" \
       --output "${CONFIG}" \

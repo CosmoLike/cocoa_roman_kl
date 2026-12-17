@@ -7,13 +7,13 @@ if [ -z "${RUN_DIR:-}" ]; then
   return 1
 fi
 
-# Three steps per label (survey_bias.py): bias_check_LABEL checks the
+# Three steps per label (survey_reporting.py bias): bias_check_LABEL checks the
 # inputs, bias_fisher_LABEL builds the joint Fisher and the point bank,
 # bias_compare_LABEL compares the projections on those points.
 #
 # A step marked finished in progress.txt may predate settings that the
 # selections of this run wrote later. So when any of the three finished
-# in an earlier attempt, survey_bias.py first checks the saved files
+# in an earlier attempt, survey_reporting.py bias first checks the saved files
 # against the current settings, in a subshell with the step settings,
 # its output in logs/bias_verify_LABEL.log: --verify checks the Fisher
 # and the points, --verify-results also the saved comparison. ! inverts
@@ -30,8 +30,8 @@ for LABEL in 2x2pt 3x2pt 2x2pt_tatt 3x2pt_tatt w0wa_3x2pt; do
     fi
     if ! (
       step_environment
-      "${PYTHON:?}" "${CORE_DIR:?}/shared_test_units/rank_entry.py" \
-        "${CORE_DIR:?}/shared_test_units/survey_bias.py" \
+      "${PYTHON:?}" "${CORE_DIR:?}/shared_test_units/worker_process.py" \
+        "${CORE_DIR:?}/shared_test_units/survey_reporting.py" bias \
         --project "${PROJECT_DIR:?}" --case "${LABEL}" --run "${RUN_DIR:?}" \
         "${BIAS_VERIFY_OPTION}"
     ) > "${RUN_DIR:?}/logs/bias_verify_${LABEL}.log" 2>&1; then
@@ -42,21 +42,21 @@ for LABEL in 2x2pt 3x2pt 2x2pt_tatt 3x2pt_tatt w0wa_3x2pt; do
     fi
   fi
   run_step "bias_check_${LABEL}" 1 \
-    "${CORE_DIR:?}/shared_test_units/survey_bias.py" \
+    "${CORE_DIR:?}/shared_test_units/survey_reporting.py" bias \
     --project "${PROJECT_DIR:?}" \
     --case "${LABEL}" \
     --run "${RUN_DIR:?}" \
     --check \
     || { error "STEP FAILED: bias_check_${LABEL}"; return 1; }
   run_step "bias_fisher_${LABEL}" "${RANKS:?}" \
-    "${CORE_DIR:?}/shared_test_units/survey_bias.py" \
+    "${CORE_DIR:?}/shared_test_units/survey_reporting.py" bias \
     --project "${PROJECT_DIR:?}" \
     --case "${LABEL}" \
     --run "${RUN_DIR:?}" \
     --fisher --mpi \
     || { error "STEP FAILED: bias_fisher_${LABEL}"; return 1; }
   run_step "bias_compare_${LABEL}" "${RANKS:?}" \
-    "${CORE_DIR:?}/shared_test_units/survey_bias.py" \
+    "${CORE_DIR:?}/shared_test_units/survey_reporting.py" bias \
     --project "${PROJECT_DIR:?}" \
     --case "${LABEL}" \
     --run "${RUN_DIR:?}" \

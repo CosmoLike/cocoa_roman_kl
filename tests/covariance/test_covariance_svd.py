@@ -1,6 +1,10 @@
 """Check nonlinear SVD galaxy spectra against direct spherical Bessel sums.
 
 The shared checks run against this project's compiled interface.
+
+Run from Cocoa/:
+
+  python -m pytest projects/roman_kl/tests/covariance/test_covariance_svd.py
 """
 
 from pathlib import Path
@@ -8,8 +12,9 @@ import sys
 
 import survey_inputs
 from survey_inputs import ci
-from shared_test_units.covariance_suites.svd import build_svd
+from shared_test_units.covariance_suites.inputs_and_svd import build_svd
 
+# Pytest discovers the returned tests at module scope.
 (
     survey,
     spectra,
