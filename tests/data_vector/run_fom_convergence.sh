@@ -4,6 +4,12 @@ if [ -z "${RUN_DIR:-}" ]; then
   pfail 'RUN_DIR'
   return 1
 fi
+# Stage 8: the FoM convergence screens of each probe. RUN_ABS,
+# benchmark_prepare and --benchmark-root work as in
+# run_hybrid_emulator.sh (stage 7); run_step skips benchmark_prepare
+# when stage 7 already ran it. --output DIR: check_fom_convergence.py
+# writes its records into RUN/fom_<probe>/; publish_run.sh copies them
+# into tests/fisher_reference/fom_<probe>/.
 if begin_stage 8 "FoM convergence"; then
   STEP_THREADS="${THREADS:?}"
   RUN_ABS="$(cd "${RUN_DIR:?}" && pwd -P)" || return 1

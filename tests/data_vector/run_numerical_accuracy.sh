@@ -22,6 +22,15 @@ if begin_stage 1 "samples"; then
 fi
 
 if begin_stage 2 "integration and projection accuracy"; then
+  # The Fourier cap scan chooses its own ranks and threads; $(( )) is bash
+  # arithmetic. In a Slurm job with RANKS x THREADS of 90 or more it runs
+  # 6 ranks of 15 threads in the three-per-socket layout of set_launcher
+  # (CAP_BINDING=1, checked first by fourier_cap_preflight); otherwise it
+  # keeps THREADS and at most 5 ranks:
+  #   Slurm, RANKS=6, THREADS=15   -> 6 x 15, CAP_BINDING=1
+  #   Slurm, RANKS=18, THREADS=5   -> 6 x 15, CAP_BINDING=1
+  #   no Slurm, RANKS=2, THREADS=4 -> 2 x 4
+  #   no Slurm, RANKS=8, THREADS=2 -> 5 x 2
   CAP_RANKS="${RANKS:?}"
   CAP_THREADS="${THREADS:?}"
   if [ -n "${SLURM_JOB_ID:-}" ] && [ "$((RANKS * THREADS))" -ge 90 ]; then
@@ -51,6 +60,9 @@ if begin_stage 2 "integration and projection accuracy"; then
   CASES="shear 3x2pt 2x2pt"
   CASES="${CASES:?} shear_tatt 3x2pt_tatt 2x2pt_tatt"
 
+  # ${CASES:?} is unquoted on purpose, in every loop of this file: bash
+  # splits it at the spaces, so the loop runs once per probe:
+  #   PROBE = shear, 3x2pt, 2x2pt, shear_tatt, 3x2pt_tatt, 2x2pt_tatt
   for PROBE in ${CASES:?}; do
     run_step "projections_${PROBE:?}" "${RANKS:?}" "${SURVEY:?}" \
       projections \
@@ -73,6 +85,15 @@ if begin_stage 2 "integration and projection accuracy"; then
     --group "${GROUP:?}" \
     --mpi || { error "STEP FAILED: paired timings"; return 1; }
 
+  # ${RECOMPUTE_OPTION} is unquoted on purpose, here and in every step
+  # below: it holds no word or one word (read_options in
+  # run_end_to_end.sh). Unquoted, an empty value adds no word to the
+  # command; quoted, it would add an empty word '' that argparse
+  # rejects ("unrecognized arguments"):
+  #   RECOMPUTE_OPTION=""                       -> ... --mpi
+  #   RECOMPUTE_OPTION="--recompute-references" -> ... --mpi
+  #                                                --recompute-references
+  #   "${RECOMPUTE_OPTION}", quoted, with ""    -> ... --mpi ''
   for PROBE in ${CASES:?}; do
     run_step "accuracy_${PROBE:?}" "${RANKS:?}" "${SURVEY:?}" \
       scores \
@@ -88,6 +109,16 @@ if begin_stage 2 "integration and projection accuracy"; then
     || { error "STEP FAILED: apply_${GROUP}"; return 1; }
 
   # Compare the ordinary N-models setting after applying the selected controls.
+  #
+  # run_joint_refinement.sh (in shared_test_units/ of cosmolike_core,
+  # shared by the projects) adds one step, nonlimber_joint: the joint
+  # refinement of the non-Limber cap and the integration level
+  # (nonlimber_joint_refinement.py), on these final settings. source
+  # runs it in this shell, so it uses run_step, PROGRESS and the other
+  # names of run_end_to_end.sh. When the step finished in an earlier
+  # attempt, it first checks the saved record against these settings:
+  #   record matches -> "nonlimber_joint 1" stays; run_step skips the step
+  #   record differs -> it appends "nonlimber_joint 0"; the step runs again
   source "${CORE_DIR:?}/shared_test_units/run_joint_refinement.sh" || return 1
 fi
 
@@ -144,6 +175,11 @@ if begin_stage 6 "ΛCDM and w0wa"; then
 fi
 
 if begin_stage 5 "complete-model costs"; then
+  # Stage 6 runs before stage 5, so the table and the costs cover both
+  # groups. With LAST_STAGE below 6 the w0wa group has not run, and
+  # --group ordinary leaves it out:
+  #   LAST_STAGE=5 -> paired_summary_ordinary, survey_costs_ordinary
+  #   LAST_STAGE=9 -> paired_summary, survey_costs (ordinary and w0wa)
   if [ "${STOP_STAGE:?}" -lt 6 ]; then
     run_step paired_summary_ordinary "${RANKS:?}" "${SURVEY:?}" \
       table \

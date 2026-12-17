@@ -7,6 +7,20 @@ if [ -z "${RUN_DIR:-}" ]; then
   return 1
 fi
 
+# Three steps per label (survey_bias.py): bias_check_LABEL checks the
+# inputs, bias_fisher_LABEL builds the joint Fisher and the point bank,
+# bias_compare_LABEL compares the projections on those points.
+#
+# A step marked finished in progress.txt may predate settings that the
+# selections of this run wrote later. So when any of the three finished
+# in an earlier attempt, survey_bias.py first checks the saved files
+# against the current settings, in a subshell with the step settings,
+# its output in logs/bias_verify_LABEL.log: --verify checks the Fisher
+# and the points, --verify-results also the saved comparison. ! inverts
+# the status, so the branch runs when the check fails; it appends a 0
+# line for each of the three steps, and run_step runs them again:
+#   check passes -> the "1" lines stay; run_step skips the three steps
+#   check fails  -> "bias_check_LABEL 0", ... appended; the steps run
 for LABEL in 2x2pt 3x2pt 2x2pt_tatt 3x2pt_tatt w0wa_3x2pt; do
   if step_done "bias_check_${LABEL}" || step_done "bias_fisher_${LABEL}" || \
       step_done "bias_compare_${LABEL}"; then

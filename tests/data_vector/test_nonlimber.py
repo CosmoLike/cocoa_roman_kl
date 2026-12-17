@@ -1,4 +1,49 @@
-"""Angular projection, non-Limber clustering and lensing checks."""
+"""Check the non-Limber clustering and galaxy-galaxy lensing predictions.
+
+The Limber approximation replaces the projection of the 3D power
+spectrum onto the sky by one wavenumber per multipole; it fails at low l
+for kernels that overlap in redshift, and the thin lens bins of this
+project make the difference measurable at high l too. Here the
+clustering spectra C_l^gg use the low-rank SVD projection in every band
+(rank 2, cap 4000) and the galaxy-galaxy lensing spectra C_l^gs the FKEM
+projection below l = 225. The tests, each documented next to its class:
+
+  - TestNonLimberGG, TestNonLimberGGL: each Limber flag reaches the C
+    code and changes only its own block of the data vector;
+  - TestNonLimberLowrankGG: the distance between the SVD and FKEM
+    clustering engines at the frozen fiducial keeps its measured value;
+  - TestNonLimberTolerance: the early-exit tolerance, the FKEM hand-off
+    and the noise they put into finite-difference derivatives;
+  - TestSsGsScaleCut: the UV-fraction scale cut of C_ss and C_gs.
+
+all_gg_stage and redraw_all_gg are not tests: they are one stage of the
+quadratic-bias study (--bias-study all-gg).
+
+A failure means that a non-Limber setting does not reach the C code,
+changes the wrong block, leaves state behind, or moves the frozen chi2
+or a measured delta chi2. Each message names the setting or the check.
+
+Run from the Cocoa/ folder (start_cocoa.sh sourced):
+
+    python -m pytest -s ./projects/roman_kl/tests/data_vector/test_nonlimber.py
+
+Started as a script, the file runs one of these modes instead:
+
+    --bias-study STAGE ...
+        one stage of the quadratic-bias engine study
+        (shared_test_units/nonlimber_bias.py lists the stages);
+    --bias-study all-gg --output FOLDER [--mpi]
+        FKEM against SVD clustering at the 50 points of
+        FOLDER/bias_points.npz (all_gg_stage), then the figure;
+    --bias-study redraw-all-gg --output FOLDER
+        redraw that figure from FOLDER/all_gg_engines.npz;
+    --plot-scale-cuts FOLDER
+        run the three scale-cut checks and draw their figure into FOLDER;
+    --redraw-scale-cuts FOLDER
+        redraw that figure from the saved cut grids, without a model.
+
+Without these options, unittest runs the test classes.
+"""
 
 import os
 
@@ -206,13 +251,24 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 #
 #     python -m pytest ./projects/roman_kl/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance -s
 
-# The bounds below come from this project's measurement (the values
-# are in the comment of the module docstring above).
 def _ordinary_nonlimber_inputs(
     example,  # production CPL Evaluate YAML relative to the project root
     tatt,  # the diagnostic uses the example's NLA settings
 ):
-    """Read sampled w0, w0+wa and lens bias at the Roman KL CPL fiducial."""
+    """Read sampled w0, w0+wa and lens bias at the Roman KL CPL fiducial.
+
+    The shared tolerance suite calls this function for the configuration
+    and the point it evaluates.
+
+    Arguments:
+      example = the CPL Evaluate yaml, relative to the project folder.
+      tatt    = True asks for TATT intrinsic alignment; this comparison
+                runs with NLA only, so True fails the assertion below.
+
+    Returns:
+      (info, point): the Cobaya input dictionary without its sampler
+      block, and the {parameter: value} point of its evaluate override.
+    """
     from cobaya.yaml import yaml_load_file
 
     assert not tatt
@@ -222,6 +278,8 @@ def _ordinary_nonlimber_inputs(
     return info, point
 
 
+# The bounds noise_bound, handoff_margin and svd_margin come from this
+# project's measurement (the comment block above).
 TestNonLimberTolerance = u.nonlimber_tolerance_suite(
     u,
     name="TestNonLimberTolerance",
@@ -292,6 +350,30 @@ def all_gg_stage(
     Each input has 1100 shear, 900 galaxy–shear and 200 clustering entries.
     Save both clustering predictions, their full-survey distance and a checksum
     of the common shear and galaxy–shear prediction at that point.
+
+    R4 is the radial boost nonlimber_accuracyboost = 4. The model is the
+    study's free-bias configuration with the SVD clustering cap at 4000;
+    the stage stops when a likelihood or CAMB setting differs from the
+    listed ones, or when a point lies outside the prior. With MPI, rank r
+    evaluates the rows r, r + size, r + 2 size, ...; rank 0 collects all
+    rows, checks that every rank used the same inputs, and writes the
+    record.
+
+    Arguments:
+      study        = the BiasStudy of this project (the 45-parameter
+                     model).
+      u            = this project's cocoa_test_utils module.
+      ci           = the compiled interface.
+      output       = folder that holds bias_points.npz (25 broad and 25
+                     focused points); the record all_gg_engines.npz is
+                     written there.
+      communicator = MPI communicator whose ranks share the rows, or None
+                     for one process.
+
+    Returns:
+      nothing; rank 0 writes output/all_gg_engines.npz and prints, for
+      the broad (prior) and the focused points, how many have a distance
+      below delta chi2 = 0.2.
     """
     import hashlib
     from dataclasses import replace
@@ -302,6 +384,7 @@ def all_gg_stage(
     from data_vector.nonlimber_settings_scan import scan_point, vector_reader
     from shared_test_units.nonlimber_bias import describe, native_projection_controls
 
+    # Step 1: the point bank (50 rows of 45 coordinates) and its checksum
     point_file = output / "bias_points.npz"
     point_hash = hashlib.sha256(point_file.read_bytes()).hexdigest()
     with np.load(point_file) as bank:
@@ -313,6 +396,8 @@ def all_gg_stage(
     rank = 0 if communicator is None else communicator.rank
     size = 1 if communicator is None else communicator.size
     threads = int(os.environ["COCOA_TEST_OMP_THREADS"])
+    # Step 2: the configuration. dataclasses.replace returns a copy of
+    # study with the clustering cap changed to 4000.
     matched = replace(study, cap=4000)
     info, center, _ = matched.configuration(
         u=u,
@@ -320,6 +405,7 @@ def all_gg_stage(
         gs_cap=225,
     )
     likelihood = info["likelihood"][study.likelihood]
+    # the settings the record assumes; any other value stops the stage
     required = {
         "accuracyboost": 1.,
         "integration_accuracy": 1,
@@ -338,6 +424,8 @@ def all_gg_stage(
     camb = info["theory"]["camb"]["extra_args"]
     if (camb["AccuracyBoost"], camb["k_per_logint"], camb["kmax"]) != (1.05, 10, 10):
         raise ValueError("The all-band study requires baseline CAMB settings 1.05/10/10.")
+    # Step 3: every point must lie inside the prior of this configuration.
+    # order[j] is the column of values that holds the j-th prior parameter.
     prior = Prior(Parameterization(info["params"]), info_prior=info.get("prior"))
     if set(names) != set(prior.params) or set(names) != set(center) or len(names) != 45:
         raise ValueError("The point bank and the configured parameter names differ.")
@@ -347,6 +435,9 @@ def all_gg_stage(
             raise ValueError(f"Input row {i+1} contains nonfinite coordinates.")
         if not np.isfinite(prior.logps(coordinates)).all():
             raise ValueError(f"Input row {i+1} is outside the current parameter support.")
+    # Step 4: the two settings of every point. production is the SVD
+    # (rank 2) calculation; dict(production, key=value, ...) copies it and
+    # replaces the named keys.
     production = dict(
         cap=225,
         gg_cap=4000,
@@ -381,6 +472,13 @@ def all_gg_stage(
         cap = production["gg_cap"]
         if ell.shape != (20,) or not np.all((1. <= ell) & (ell < cap - 1)):
             raise ValueError("The clustering cap must cover all measured bands.")
+        # Step 5: rank r takes the rows r, r + size, ... scan_point evaluates
+        # both settings at the point (rotation = i % 2 alternates which one
+        # runs first) and returns, in the order of settings, the distance of
+        # each from the reference (production) and the two masked vectors,
+        # means[0] (FKEM) and means[1] (SVD). The
+        # first 2000 entries (shear and galaxy-shear) must be equal, so the
+        # distance equals the one of the clustering block alone.
         for i in range(rank, len(values), size):
             scores, _, means = scan_point(
                 model=model,
@@ -412,21 +510,29 @@ def all_gg_stage(
                 f"delta chi2 = {scores[0]:.2g}",
                 flush=True,
             )
+        # the fiducial must come back bit for bit after the scan
         restored = matched.prediction(model=model, ci=ci, point=center)
         np.testing.assert_array_equal(restored, fiducial)
     metric_hash = hashlib.sha256(precision.tobytes()).hexdigest()
     config = describe(info, center)
     signature = (point_hash, metric_hash, hashlib.sha256(config.encode()).hexdigest())
+    # Step 6: gather is a collective call: every rank sends its
+    # (rows, signature) pair, rank 0 receives the list of all pairs, and
+    # the other ranks receive None and return.
     if communicator is None:
         gathered = [(local, signature)]
     else:
         gathered = communicator.gather((local, signature), root=0)
     if rank:
         return
+    # every rank used the same points, precision and configuration
     assert all(item == signature for _, item in gathered)
+    # the generator walks every row of every rank's batch; sorted orders
+    # the rows by their first entry, the row index
     rows = sorted(row for batch, _ in gathered for row in batch)
     assert [row[0] for row in rows] == list(range(50))
     scores = np.array([row[4] for row in rows])
+    # Step 7: the record
     np.savez_compressed(
         output / "all_gg_engines.npz",
         fkem_gg=np.array([row[1] for row in rows]),
@@ -451,7 +557,23 @@ def all_gg_stage(
 
 
 def redraw_all_gg(study, output):
-    """Plot the saved FKEM–SVD distances on the matching 45D Fisher marginals."""
+    """Plot the saved FKEM–SVD distances on the matching 45D Fisher marginals.
+
+    Each panel shows one quadratic bias against Omega_m at the 50 points,
+    colored by the distance, over the bounded Fisher contours of the study
+    (BiasStudy.draw_bias_planes).
+
+    Arguments:
+      study  = the BiasStudy of this project; it draws the figure.
+      output = folder of all_gg_engines.npz, bias_points.npz and
+               bias_contours.json.
+
+    Returns:
+      nothing; all_gg_engines.png and .pdf are written into output.
+
+    Raises:
+      ValueError when bias_points.npz is not the point table of the record.
+    """
     import hashlib
 
     import numpy as np
@@ -467,6 +589,8 @@ def redraw_all_gg(study, output):
         if record["point_table_sha256"].item() != actual_hash:
             raise ValueError("The saved points and the engine comparison differ.")
     positive = scores[scores > 0]
+    # the lower end of the logarithmic color scale: the power of ten at or
+    # below the smallest positive distance, at most 0.1
     lower = min(.1, 10. ** np.floor(np.log10(positive.min()))) if len(positive) else .1
     study.draw_bias_planes(
         output=output,
@@ -480,6 +604,9 @@ def redraw_all_gg(study, output):
     )
 
 
+# __name__ is "__main__" only when this file runs directly as a
+# script; pytest imports the module instead, so this block stays
+# idle under pytest
 if "__main__" == __name__:
     if "--bias-study" in sys.argv[1:]:
         from shared_test_units.nonlimber_bias import BiasStudy
@@ -502,6 +629,8 @@ if "__main__" == __name__:
                 "lens_potential_accuracy": 1.,
             },
         )
+        # all-gg and redraw-all-gg are the stages of this file; every other
+        # stage goes to BiasStudy.main
         if any(arg in ("all-gg", "redraw-all-gg") for arg in sys.argv[1:]):
             import argparse
 
@@ -540,6 +669,10 @@ if "__main__" == __name__:
                 if comm is None or comm.rank == 0:
                     redraw_all_gg(study, output)
             except Exception:
+                # With MPI, one rank that stops would leave the others
+                # waiting in gather forever: Abort(1) ends every rank.
+                # print_exc prints the error first, because Abort ends the
+                # process without Python's own report.
                 if comm is not None:
                     import traceback
                     traceback.print_exc()
@@ -573,6 +706,7 @@ if "__main__" == __name__:
             directory.mkdir(parents=True, exist_ok=True)
             # Publish only a complete, verified set. A failed assertion leaves
             # any previous plots and arrays in the user's directory intact.
+            # The with block deletes the temporary folder at its end.
             with tempfile.TemporaryDirectory(dir=directory) as temporary:
                 stage = Path(temporary)
                 case = u.fourier_ss_gs_scale_cut_suite(
@@ -581,6 +715,8 @@ if "__main__" == __name__:
                     example="example2",
                     output_directory=stage,
                 )
+                # case is a test class; case(methodName=NAME) builds one
+                # instance of it that runs only the method NAME
                 suite = unittest.TestSuite()
                 for method in ("test_shear", "test_ggl_limber", "test_ggl_fkem"):
                     suite.addTest(case(methodName=method))
@@ -588,6 +724,8 @@ if "__main__" == __name__:
                 if not result.wasSuccessful():
                     raise SystemExit(1)
                 image = plot_fourier_scale_cuts(directory=stage)
+                # Path.replace moves each file into directory and
+                # overwrites a file of the same name there
                 for file in stage.iterdir():
                     file.replace(directory / file.name)
                 print(directory / image.name)

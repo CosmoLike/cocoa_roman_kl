@@ -6,6 +6,10 @@ if [ "${WITH_FISHER:?}" = 1 ]; then
   for LABEL in shear shear_tatt 3x2pt 3x2pt_tatt; do
     CONFIG="${RUN_ABS:?}/survey_fisher/${LABEL}_benchmark.yaml"
     OUTPUT="${RUN_ABS:?}/survey_fisher/${LABEL}"
+    # ${LABEL%_tatt} is LABEL without a trailing _tatt (% removes the
+    # pattern from the end of the value): the probe of the label.
+    #   shear -> shear, shear_tatt -> shear, 3x2pt -> 3x2pt,
+    #   3x2pt_tatt -> 3x2pt
     PROBE="${LABEL%_tatt}"
     run_step "fisher_prepare_${LABEL}" 1 \
       "${CORE_DIR:?}/shared_test_units/survey_fisher.py" \

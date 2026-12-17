@@ -25,6 +25,32 @@ construction. A measured distance compares two finite predictions.
 Use --output to select the record, --mpi to distribute points, and
 --archived-points to reproduce a published point bank after recalibration.
 --redraw-engine-caps reads only a saved archive and writes its figure.
+
+--fourier-cap-scan is a separate study: the matched 3x2pt mean at caps up
+to 5000 at the fiducial, 25 broad and 25 focused points
+(shared_test_units/fourier_cap_scan.py); stage 2 of run_end_to_end.sh
+runs it.
+
+Run from the Cocoa/ folder (start_cocoa.sh sourced):
+
+    python projects/roman_kl/tests/data_vector/nonlimber_settings_scan.py
+    mpirun -n 5 --bind-to none python -m mpi4py \\
+        projects/roman_kl/tests/data_vector/nonlimber_settings_scan.py \\
+        --radial-ranks --mpi
+    python projects/roman_kl/tests/data_vector/nonlimber_settings_scan.py \\
+        --fourier-cap-scan --dry-run
+
+The records: the default scan writes nonlimber_settings_scan.txt in
+tests/data_vector/ (with --focused, nonlimber_settings_scan_focused.txt)
+and an .npz of the same stem; a cap study writes
+chains/nonlimber_<study>.npz and .png; the Fourier cap scan writes into
+chains/fourier_cap_scan/.
+
+What a failure means. The default scan exits with status 1 when the
+class yaml does not ship the chosen values. --radial-ranks exits with 1
+when the MCMC or reweighting setting (SVD rank 2 at radial boost 4 or 8)
+has a focused draw at delta chi2 >= 0.2 against the finest setting; the
+other comparisons and every broad draw are advisory.
 """
 
 import os
@@ -584,11 +610,20 @@ def scan_point(
         np.testing.assert_array_equal(autos.T.reshape(-1), survey_225[2000:])
 
     def read_setting(setting):
+        """Return the masked vector of the setting just applied.
+
+        A clustering-only setting (gg_only) reads the clustering auto
+        spectra C_gg_tomo at the 20 band centers and joins them to the
+        shear and galaxy-shear entries of the cap-225 vector, survey_225.
+        """
         if not setting.get("gg_only"):
             return read_vector()
         cube = np.asarray(ci.C_gg_tomo(l=ell))
         if (20, 10, 10) != cube.shape:
             raise ValueError(f"Unexpected clustering spectra layout {cube.shape}.")
+        # diagonal(axis1=1, axis2=2) keeps the auto spectra, shape (20
+        # bands, 10 bins); .T.reshape(-1) orders them bin by bin, the order
+        # of the data vector
         autos = cube.diagonal(axis1=1, axis2=2)
         return np.concatenate((survey_225[:2000], autos.T.reshape(-1)))
 
@@ -895,13 +930,24 @@ def scan_local_points(
     OpenMP maximum and the transfer accuracy, k range and N_eff from CAMB.
 
     Arguments:
-      model, ci, read_vector, precision, settings, reference_index, production, threads = as
-          in scan_point.
-      points       = all stored points; this process takes every size-th one starting at
-                     rank.
-      rank, size   = the MPI rank and the number of processes.
-      camb_physics = dict of source CAMB settings; the applied transfer settings and N_eff
-                     are added under "runtime".
+      model           = the Cobaya model of the example.
+      ci              = the project's compiled interface.
+      read_vector     = zero-argument function returning the masked theory
+                        vector.
+      precision       = (n, n) masked inverse covariance.
+
+      points          = all stored points; this process takes every size-th
+                        one starting at rank.
+      settings        = the list of build_settings.
+      reference_index = position of the reference in settings.
+      production      = the likelihood's own setting.
+
+      threads         = OpenMP threads of the timed calls.
+      rank            = this process's MPI rank (0 without MPI).
+      size            = the number of MPI processes (1 without MPI).
+
+      camb_physics    = dict of source CAMB settings; the applied transfer
+                        settings and N_eff are added under "runtime".
 
     Returns:
       {point index: (deltas, seconds, predictions)} for this process's points.
@@ -1197,7 +1243,24 @@ def summarize_scan(
 
 
 def cap_engine_inputs(archived_points=None):
-    """Read the 25 broad draws, 25 conditional Fisher draws and ordinary fiducial."""
+    """Read the 25 broad draws, 25 conditional Fisher draws and ordinary fiducial.
+
+    The model must run the ordinary (MCMC) numerical settings with zero
+    quadratic bias. Without archived_points the points are the fiducial,
+    the first 25 rows of the broad bank and the 25 focused draws; with
+    it, the 51 rows saved in that file, which must hold the same fiducial
+    and broad rows and lie inside the current prior.
+
+    Arguments:
+      archived_points = a saved study .npz whose points are replayed, or
+                        None (the named banks of the project).
+
+    Returns:
+      the dictionary of load_scan_inputs, with points, groups
+      ("fiducial", "broad", "focused"), labels, focused_sha256 and
+      contours_json set for the 51 points (and replayed_archive_sha256
+      with archived_points).
+    """
     inputs = load_scan_inputs()
     if np.any(inputs["held"][:25]):
         raise ValueError("Both banks must describe the same model with all broad coordinates free.")
@@ -1241,7 +1304,8 @@ def cap_engine_inputs(archived_points=None):
         contour_file = project / "tests/fisher_reference/3x2pt/lcdm_accuracy_contours.json"
         inputs["contours_json"] = contour_file.read_text()
     else:
-        # Replay the exact historical Fisher draws after a later calibration.
+        # Replay the draws saved in a study archive, for example after the
+        # Fisher calibration was computed again.
         from cobaya.parameterization import Parameterization
         from cobaya.prior import Prior
 
@@ -1281,9 +1345,33 @@ def save_engine_caps(
     settings,  # ordered native caps and engines
     camb_physics,  # applied CAMB settings
 ):
-    """Write group labels, vectors, numerical controls and joint prediction distances."""
+    """Write group labels, vectors, numerical controls and joint prediction distances.
+
+    For every pair of settings (i, j), delta = vector_i - vector_j splits
+    into the clustering part (entries 2000 and up), the galaxy-shear part
+    (entries 1100 to 1999) and their cross term, each weighted with its
+    block of the precision; the shear entries (the first 1100) must not
+    change, and full = gg + gs + cross must hold to rounding.
+
+    Arguments:
+      output       = output stem; the record gets .npz, the figure .png.
+      vectors      = (51, n_settings, 2200) masked vectors: points,
+                     settings, data-vector entries.
+      precision    = (2200, 2200) masked inverse covariance; it must equal
+                     the one of tests/frozen/nmodels_example2.npz.
+      inputs       = the dictionary of cap_engine_inputs.
+      settings     = the native settings, in the order of vectors.
+      camb_physics = the CAMB settings that ran.
+
+    Returns:
+      0; with --radial-ranks, 1 when a focused draw of the MCMC or
+      reweighting setting (SVD rank 2 at radial boost 4 or 8) reaches 0.2
+      against the last setting.
+    """
     from itertools import combinations
 
+    # a tag names a setting, e.g. 4000_SVD2_R4: clustering cap, engine (SVD
+    # with its rank, or FKEM) and, for --radial-ranks, the radial boost
     tags = []
     for setting in settings:
         engine = f'SVD{setting["rank"]}' if setting["lowrank"] else "FKEM"
@@ -1379,7 +1467,12 @@ def save_engine_caps(
 
 
 def plot_cap_comparison(source, output):
-    """Show the distribution across 25 focused and 25 broad draws alongside the fiducial."""
+    """Show the distribution across 25 focused and 25 broad draws alongside the fiducial.
+
+    Arguments:
+      source = a record of save_engine_caps (.npz).
+      output = path of the figure (.png).
+    """
     import matplotlib as mpl
     import matplotlib.pyplot as plt
     from shared_test_units.nonlimber_bias import set_figure_style
@@ -1731,8 +1824,9 @@ def main():
             reference_index,
         ) = build_settings(space=space)
         if not cap_study and like.nonlimber_lowrank_gg:
-            # The original FKEM handoff scan moves both observables together.
-            # Select FKEM explicitly even after the production clustering engine changes.
+            # The default scan moves the FKEM cap of both observables
+            # together. Production clustering runs SVD, so every setting
+            # selects FKEM explicitly.
             production.update(lowrank=like.nonlimber_lowrank_gg, rank=like.nonlimber_lowrank_rank,
                               gg_cap=like.nonlimber_lowrank_lmax, radial=like.nonlimber_accuracyboost)
             for setting in settings:
@@ -1818,6 +1912,8 @@ def main():
         camb_physics,
         hashlib.sha256(precision.tobytes()).hexdigest(),
     )
+    # gather is a collective call: every rank sends its part, rank 0
+    # receives the list of all parts, and the other ranks receive None.
     if communicator is not None:
         gathered = communicator.gather(part, root=0)
     else:
@@ -1850,7 +1946,8 @@ def main():
             traceback.print_exc()
             summary_error = "rank 0 could not summarize the scan (traceback above)"
     if communicator is not None:
-        # every process leaves with rank 0's verdict
+        # every process leaves with rank 0's verdict: bcast is a collective
+        # call, and every rank receives rank 0's (status, summary_error)
         (
             status,
             summary_error,

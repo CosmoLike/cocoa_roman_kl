@@ -1,4 +1,25 @@
-"""Cache invalidation and restoration after changing likelihood settings."""
+"""Check cache invalidation and restoration after changes of likelihood state.
+
+CosmoLike keeps the results of its expensive stages in cached tables and
+recomputes a stage only when one of its inputs changes. Two classes test
+that rule in one process, each documented below:
+
+  - TestCacheConsistency walks a fixed ladder of parameter changes, one
+    parameter sector (cosmology, intrinsic alignment, photo-z shifts,
+    shear calibrations) per step, and returns to earlier points;
+  - TestSettingSequences changes one kind of setting and compares the
+    result with a fresh process that saw only the final settings.
+
+Why: a cache that misses a change returns the value of the previous
+state, and the likelihood is wrong without an error; a cache that keeps
+state makes a result depend on the order of the evaluations. A failure
+names the step or the sequence whose vector differs.
+
+Run from the Cocoa/ folder (start_cocoa.sh sourced):
+
+    python -m pytest -s -v \\
+        ./projects/roman_kl/tests/data_vector/test_cache_consistency.py
+"""
 
 import os
 

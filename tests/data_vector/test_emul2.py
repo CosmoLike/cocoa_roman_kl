@@ -14,6 +14,21 @@ Its covariance-weighted distance uses the same survey mask on both routes.
 The advisory E5 command records threshold exceedances and requires a valid
 reference and candidate calculation. See tests/data_vector/README.md for
 the saved inputs and the controls used for each kind of comparison.
+
+A failure of test_emul2_runtime_providers names the yaml: a quantity
+comes from another provider than the EMUL2 route declares, the posterior
+is not finite, or the compiled library does not run OMP_NUM_THREADS
+threads after an evaluation. A failure of E1 or E3 means that the
+emulated likelihood moved from its frozen score; of E2 or E4, that it
+depends on the evaluations before it. E5 reports large distances
+without failing; it fails when a point table lacks rows or the
+comparison is incomplete (a missing CAMB prediction, no valid vector),
+and pytest skips it when the emulator code or networks are not
+installed.
+
+Run from the Cocoa/ folder (start_cocoa.sh sourced):
+
+    python -m pytest -s ./projects/roman_kl/tests/data_vector/test_emul2.py
 """
 
 import os
@@ -51,7 +66,18 @@ import cocoa_test_utils as u
     ],
 )
 def test_emul2_runtime_providers(filename):
-    """Check the original Roman KL model, then its explicit sigma8(z=0) request."""
+    """Check the original Roman KL model, then its explicit sigma8(z=0) request.
+
+    The model is first built from the yaml as it is: H0 must come from the
+    input parameters and rdrag from emulrdrag, and the posterior must be
+    finite at the yaml's evaluate point (an MCMC yaml: at a valid random
+    point). Then sigma8 at z = 0 is requested, which emulmps must supply,
+    and the point is evaluated again.
+
+    Arguments:
+      filename = the yaml, relative to the project folder; pytest runs the
+                 function once per entry of the parametrize list.
+    """
     from ctypes import CDLL
     from pathlib import Path
 
@@ -66,6 +92,9 @@ def test_emul2_runtime_providers(filename):
     info = yaml_load_file(str(project / filename))
     sampler = info.pop("sampler")
     info.pop("output", None)
+    # CDLL opens the loaded interface a second time (the loader returns
+    # the copy already in memory), so omp_get_max_threads reports the
+    # OpenMP thread count the interface's next parallel region will use
     get_threads = CDLL(ci.__file__).omp_get_max_threads
     expected_threads = int(os.environ["OMP_NUM_THREADS"])
     with u.make_model(info) as model:
@@ -77,6 +106,9 @@ def test_emul2_runtime_providers(filename):
             point = sampler["evaluate"]["override"]
             posterior = model.logposterior(point, cached=False)
         else:
+            # draws points from the reference distribution of each sampled
+            # parameter (its prior when the yaml gives no ref), seed 42,
+            # until one has a finite posterior
             point, posterior = model.get_valid_point(
                 max_tries=50 * model.prior.d(),
                 random_state=np.random.default_rng(42),
@@ -139,7 +171,7 @@ class TestEmul2Advisory(unittest.TestCase):
           label   = one line naming the emulated configuration.
 
         Returns:
-          nothing.
+          nothing; a drift of CHI2_TOLERANCE or more fails the test.
         """
         chi2 = u.single_model_chi2(example, tatt=False)
         frozen_ref = self.reference[f"{example}_nla"]
