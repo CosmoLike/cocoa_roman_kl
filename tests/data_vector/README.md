@@ -896,7 +896,7 @@ ranges.
 contours.
 
 ```bash
-python projects/roman_kl/tests/data_vector/plot_nmodels_accuracy.py --plot-nmodels example2 \
+python projects/roman_kl/tests/data_vector/plot_nmodels_accuracy.py --example example2 \
   --output projects/roman_kl/chains/plot_nmodels/nmodels75.png
 ```
 
