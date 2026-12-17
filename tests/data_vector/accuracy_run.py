@@ -13,6 +13,7 @@ from shared_test_units.survey_accuracy import Case, main
 
 CASES = {
     "shear": Case(
+        extend_shear_quadrature=True,
         example=1,
         probe="cosmic_shear",
         reference=".",
@@ -24,12 +25,14 @@ CASES = {
         reference="3x2pt",
     ),
     "3x2pt": Case(
+        extend_shear_quadrature=True,
         example=2,
         probe="combo_3x2pt",
         reference="3x2pt",
         sampler=2,
     ),
     "w0wa_3x2pt": Case(
+        extend_shear_quadrature=True,
         example=3,
         probe="combo_3x2pt",
         reference="3x2pt",

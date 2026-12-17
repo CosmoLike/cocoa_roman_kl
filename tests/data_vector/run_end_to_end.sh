@@ -747,6 +747,7 @@ if begin_stage 0 "checks"; then
     "${CORE_DIR:?}/shared_test_units/tests/test_survey_points.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_survey_joint.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_survey_joint_draws.py" \
+    "${CORE_DIR:?}/shared_test_units/tests/test_shear_quadrature.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_survey_accuracy.py" \
     "${CORE_DIR:?}/shared_test_units/tests/test_reference_store.py" \
     || { error "STEP FAILED: unit_tests"; return 1; }
