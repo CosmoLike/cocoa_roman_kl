@@ -710,7 +710,7 @@ the search.
 python projects/roman_kl/tests/data_vector/test_accuracy.py diagnose --replot projects/roman_kl/chains/accuracy_cost_refined
 ```
 
-<img src="figures/accuracy_diagnostic/accuracy_cost.png" width="900" alt="Roman KL broad draw with clustering-amplitude ratio 7.7: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 30 measured configurations">
+<img src="figures/accuracy_diagnostic/accuracy_cost.png" width="900" alt="Roman KL broad draw examined by the cost diagnostic: prediction distances against high-controls level 10 local ×4, independently checked against ×8, and relative full and CosmoLike costs for 30 measured configurations">
 
 **Figure 6.** The all-settings cost diagnostic at the broad draw of the
 diagnostic: the prediction distance of each setting from the local ×4
