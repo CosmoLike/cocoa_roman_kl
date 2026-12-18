@@ -28,11 +28,13 @@ CASES = {
         sampler=1,
     ),
     "2x2pt": Case(
+        fourier_bands=True,
         example=2,
         probe="combo_2x2pt",
         reference="3x2pt",
     ),
     "3x2pt": Case(
+        fourier_bands=True,
         extend_shear_quadrature=True,
         example=2,
         probe="combo_3x2pt",
@@ -40,6 +42,7 @@ CASES = {
         sampler=2,
     ),
     "w0wa_3x2pt": Case(
+        fourier_bands=True,
         extend_shear_quadrature=True,
         example=3,
         probe="combo_3x2pt",
