@@ -62,21 +62,10 @@ PYBIND11_MODULE(cosmolike_roman_kl_interface, m)
   // INIT FUNCTIONS
   // --------------------------------------------------------------------
 
-  // init_accuracy_boost sets the numerical accuracy of every later
-  // prediction. accuracy_boost multiplies the sizes of the lookup tables
-  // (the grids in scale factor, k and ell on which CosmoLike tabulates
-  // quantities before interpolating them).
-  //
-  // integration_accuracy is a signed integer level that selects the base
-  // number of quadrature nodes of each integral. Integrals use its
-  // absolute value; the native code accepts -126 to 126 and stops the
-  // process with an error outside that range.
-  //
-  // Each integration_accuracy_xy multiplies the nodes of one observable's
-  // radial integration only: ss cosmic shear, gs galaxy-galaxy lensing,
-  // gg galaxy clustering. The CMB-lensing (gk, ks, kk) and cluster (cg,
-  // cc, cs, n) multipliers belong to the shared signature; this project's
-  // likelihoods leave them at 1.
+  // accuracy_boost scales the interpolation tables. The magnitude of
+  // integration_accuracy selects the quadrature level. Each factor
+  // multiplies the node count for one probe and defaults to one.
+  // ss measures shear, gs galaxy-galaxy lensing and gg clustering.
   m.def("init_accuracy_boost",
       &cosmolike_interface::init_accuracy_boost,
       "Init accuracy and sampling Boost (may slow down Cosmolike a lot)",
