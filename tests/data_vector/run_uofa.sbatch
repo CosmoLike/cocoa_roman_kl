@@ -5,7 +5,7 @@
 # before the script name replaces the line here; the words after the
 # script name go to the script ("$@" below):
 #   sbatch --time=12:00:00 projects/roman_kl/tests/data_vector/run_uofa.sbatch
-#     -> a 12-hour limit instead of 24 hours
+#     -> a 12-hour limit instead of 18 hours
 #
 # The job name and the log files: %x is the job name, %j the job ID.
 # Job 123456 writes roman_klAcc-123456.out (output) and
@@ -25,9 +25,9 @@
 #SBATCH --cpus-per-task=15
 #SBATCH --mem=0
 #SBATCH --exclusive
-# The time limit (hours:minutes:seconds). Slurm stops the job after 24
+# The time limit (hours:minutes:seconds). Slurm stops the job after 18
 # hours; submit again with --resume RUN_FOLDER to continue the run.
-#SBATCH --time=24:00:00
+#SBATCH --time=18:00:00
 # The queue, the quality of service and the account that pays: values
 # of one group on the University of Arizona cluster. Change all three
 # for another group or site.

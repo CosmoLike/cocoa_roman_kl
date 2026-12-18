@@ -1657,7 +1657,7 @@ w0waCDM and CPL; and the FoM.
 
 [run_uofa.sbatch](run_uofa.sbatch) is an example SLURM script for the
 University of Arizona (UofA) cluster: one exclusive node with all available memory
-for 24 hours. Each socket runs 3 MPI ranks with 15 OpenMP threads each.
+for 18 hours. Each socket runs 3 MPI ranks with 15 OpenMP threads each.
 Its `#SBATCH` lines pin the example UofA partition, qos and account; pass
 other values as `sbatch` options when the cluster needs them.
 
@@ -1673,7 +1673,7 @@ project's layout, use the steps below.
 
 ```bash
 salloc --nodes=1 --ntasks=6 --ntasks-per-node=6 --ntasks-per-socket=3 \
-  --cpus-per-task=15 --exclusive --mem=0 --time=24:00:00
+  --cpus-per-task=15 --exclusive --mem=0 --time=18:00:00
 ```
 
 **Step :two:**: Set six MPI ranks, 15 OpenMP threads per rank and one
