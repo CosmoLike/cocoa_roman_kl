@@ -40,6 +40,7 @@ namespace py = pybind11;
 #include <carma.h>
 #include <armadillo>
 #include "cosmolike/generic_interface.hpp"
+#include "cosmolike/cosmo3D_wrapper.hpp"
 #ifndef COSMOLIKE_NO_COVARIANCE
 #include "cosmolike/covariances/spectra_interface_cov.hpp"
 #endif
