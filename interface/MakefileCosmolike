@@ -171,6 +171,7 @@ CSOURCES += \
 		${ROOTDIR}/external_modules/code/cosmolike/bias.c \
 		${ROOTDIR}/external_modules/code/cosmolike/baryons.c \
 		${ROOTDIR}/external_modules/code/cosmolike/cosmo3D.c \
+		${ROOTDIR}/external_modules/code/cosmolike/halo_model/halo_ia.c \
 		${ROOTDIR}/external_modules/code/cosmolike/cosmo2D.c \
 		${ROOTDIR}/external_modules/code/cosmolike/cosmo2D_scuts.c \
 		${ROOTDIR}/external_modules/code/cosmolike/halo_model/halo.c \
@@ -192,6 +193,7 @@ OBJECTC += \
 		./baryons.o \
 		./bias.o \
 		./cosmo3D.o \
+		./halo_ia.o \
 		./cosmo2D.o \
 		./cosmo2D_scuts.o \
 		./halo.o \
