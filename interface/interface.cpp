@@ -84,10 +84,7 @@ PYBIND11_MODULE(cosmolike_roman_kl_interface, m)
       (py::arg("integration_accuracy") = 0).none(false),
       (py::arg("integration_accuracy_ss") = 1.0).none(false),
       (py::arg("integration_accuracy_gs") = 1.0).none(false),
-      (py::arg("integration_accuracy_gg") = 1.0).none(false),
-      (py::arg("integration_accuracy_gk") = 1.0).none(false),
-      (py::arg("integration_accuracy_ks") = 1.0).none(false),
-      (py::arg("integration_accuracy_kk") = 1.0).none(false)
+      (py::arg("integration_accuracy_gg") = 1.0).none(false)
     );
 
   m.def("init_ntable_ell_internal",
