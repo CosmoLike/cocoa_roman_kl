@@ -8,7 +8,7 @@
 4. [Reading the figures](#figures)
 5. [Running the tests](#tests)
 6. [Files](#files)
-7. [Appendix](#appendix)
+7. [Appendices about covariance calculations](#appendix)
    1. [FAQ: Which survey does the example use?](#survey)
    2. [FAQ: What does the calculation include?](#gaussian)
    3. [FAQ: How can users check convergence?](#convergence)
@@ -298,8 +298,8 @@ Compare this result with level 0. For a convergence scan:
 - Keep interpolation settings fixed; test them separately.
 
 > [!NOTE]
-> On an M2 Pro laptop, stop Roman quadrature checks at level 3; reserve
-> level 4 for a server.
+> Compare the completed levels through 3 before running the more costly
+> level 4 check.
 
 **Matter-power sampling: `power_accuracyboost`**
 
@@ -394,7 +394,7 @@ The [data-vector test guide](../tests/data_vector/README.md) explains them.
 | Shared plotting script (`cosmolike_notebook_utils/plot_covariances.py` in the CosmoLike core) | Plot covariance arrays from any project. |
 | Covariance C files (`cosmolike/covariances/README.md` in the CosmoLike core) | Read the physics and each compiled component's role. |
 
-# Appendix <a name="appendix"></a>
+# Appendices about covariance calculations <a name="appendix"></a>
 
 ## FAQ: Which accuracy settings are available? <a name="accuracy-settings"></a>
 
@@ -445,8 +445,8 @@ and generalized variance ratios. Keep the cosmology, catalog and measured
 bins fixed while testing one control at a time. Integration, interpolation,
 cutoff and parameter-error convergence are separate questions.
 
-On the M2 Pro laptop, stop Roman integration tests at level 3; reserve level
-4 for a server. No integration level above 4 is supported.
+Compare the completed integration levels through 3 before running level
+4. No integration level above 4 is supported.
 
 ## FAQ: Which survey does the example use? <a name="survey"></a>
 

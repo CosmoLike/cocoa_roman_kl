@@ -110,10 +110,6 @@ python ./projects/roman_kl/min/EXAMPLE_EMUL2_MINIMIZE2.py --check
 python ./projects/roman_kl/min/EXAMPLE_EMUL2_MINIMIZE3.py --check
 ```
 
-The emulator repository tests CMB temperature and polarization spectra against
-CAMB using the cropped Planck likelihood.
-Run the CMB spectrum comparison (`test/README.md` in the emulators_code repository).
-
 ## Slower numerical checks <a name="slower_checks"></a>
 
 Two slower numerical checks have their own sections in the data-vector guide:
