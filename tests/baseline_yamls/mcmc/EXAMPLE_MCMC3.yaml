@@ -309,6 +309,10 @@ theory:
     use_renames: true
     extra_args:
       halofit_version: mead2020
+      # HMCode sets the variance integral. The radius tolerance applies
+      # only when the solver uses the separate Halofit prescription.
+      halofit_tol: 1.0e-7
+      HMCode_sigma_tol: 1.0e-6
       AccuracyBoost: 1.05
       lens_potential_accuracy: 1.0
       kmax: 10

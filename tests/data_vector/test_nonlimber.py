@@ -252,7 +252,7 @@ TestNonLimberLowrankGG = u.lowrank_gg_suite(
 #     python -m pytest ./projects/roman_kl/tests/data_vector/test_nonlimber.py::TestNonLimberTolerance -s
 
 def _ordinary_nonlimber_inputs(
-    example,  # production CPL Evaluate YAML relative to the project root
+    example,  # CPL Evaluate YAML in the test run
     tatt,  # the diagnostic uses the example's NLA settings
 ):
     """Read sampled w0, w0+wa and lens bias at the Roman KL CPL fiducial.
@@ -261,7 +261,7 @@ def _ordinary_nonlimber_inputs(
     and the point it evaluates.
 
     Arguments:
-      example = the CPL Evaluate yaml, relative to the project folder.
+      example = file name in the working or baseline test YAMLs.
       tatt    = True asks for TATT intrinsic alignment; this comparison
                 runs with NLA only, so True fails the assertion below.
 
@@ -270,9 +270,11 @@ def _ordinary_nonlimber_inputs(
       block, and the {parameter: value} point of its evaluate override.
     """
     from cobaya.yaml import yaml_load_file
+    from shared_test_units.baseline_yamls import yaml_path
 
     assert not tatt
-    path = Path(__file__).resolve().parents[2] / example
+    # Use the same CAMB tolerances as the CPL survey checks.
+    path = yaml_path(tests_dir=u.TESTS_DIR, relative=example)
     info = yaml_load_file(str(path))
     point = info.pop("sampler")["evaluate"]["override"]
     return info, point
