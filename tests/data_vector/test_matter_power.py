@@ -50,6 +50,13 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 import cocoa_test_utils as u
+from shared_test_units.small_suites import check_cb_power_option
+
+
+def test_skip_unused_cb_power_preserves_vector():
+    """Omit P_cb only for a 3x2pt model with no halo terms."""
+    check_cb_power_option(u=u, example="example2")
+
 
 # Baryonic feedback accuracy checks BF0-BF7: default vs high accuracy.
 #

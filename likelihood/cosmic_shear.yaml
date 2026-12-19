@@ -111,6 +111,11 @@ include_HOD_GX: 0
 # include_halo_IA: 0 = the IA_model below, 1 = halo-model IA (Fortuna et al. 2021;
 # NLA only, Limber gs, include_HOD_GX = 0)
 include_halo_IA: 0
+
+# For optical sampling, true skips the cold matter and baryon spectrum
+# P_cb unless halo occupation or halo alignments need it. Leave false
+# for direct halo calls after evaluating this likelihood.
+skip_unused_cb_power: False
 # This likelihood has no galaxy-clustering data. With clustering present,
 # 0 selects FKEM and 1 selects SVD for the density contribution.
 nonlimber_lowrank_gg: 0
