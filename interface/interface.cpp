@@ -98,6 +98,9 @@ PYBIND11_MODULE(cosmolike_roman_kl_interface, m)
       (py::arg("integration_accuracy_gg") = 1.0).none(false)
     );
 
+  m.def("get_shear_quadrature_nodes", &get_shear_quadrature_nodes,
+      "Last resolved shear order in this model, or zero if unavailable.");
+
   m.def("init_ntable_ell_internal",
       &cosmolike_interface::init_ntable_ell_internal,
       "Coarse exact-quadrature ell nodes of the C_ss/C_gs/C_gk/C_ks "
