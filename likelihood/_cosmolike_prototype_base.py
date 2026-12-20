@@ -139,6 +139,30 @@ class _cosmolike_prototype_base(DataSetLikelihood):
   # Only a sampler that uses the optical prediction alone may omit it.
   skip_unused_cb_power: bool
 
+  @classmethod
+  def get_modified_defaults(cls, defaults, input_options=None):
+    """Respect an explicit list of inputs for the power-law IA model.
+
+    A saved configuration can predate the last two source-bin amplitudes.
+    Cobaya merges today's parameter defaults into it, then rejects any
+    parameter without a consumer. The power law uses only an amplitude
+    and exponent for A1 and A2, and one density weight for B_TA.
+    The bin-by-bin model still receives all ten entries of each family.
+    """
+    options = input_options or {}
+    inputs = options.get("input_params")
+    mode = options.get("IA_redshift_evolution", defaults.get("IA_redshift_evolution"))
+    if inputs is None or 3 != mode:
+      return defaults
+
+    params = defaults.get("params", {})
+    for family, used in (("A1", 2), ("A2", 2), ("BTA", 1)):
+      for index in range(used + 1, 11):
+        name = f"ROMAN_KL_{family}_{index}"
+        if name not in inputs and params.get(name, {}).get("value") == 0:
+          del params[name]
+    return defaults
+
   def initialize(self, probe):
     """Read the dataset file, build the table grids and configure cosmolike.
 
