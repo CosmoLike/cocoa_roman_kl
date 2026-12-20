@@ -328,7 +328,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # lensing, flattened for the C side ([[0, 0], [1, 0]] -> [0, 0, 1, 0]).
     # It must describe the same layout as the dataset's data vector, mask
     # and covariance (the 3x2pt yamls keep 45 of the 100 pairs).
-    ci.init_ggl_exclude(np.array(self.ggl_exclude).flatten())
+    ci.init_ggl_exclude(np.array(self.ggl_exclude, dtype=np.intc).flatten())
 
     if self.debug:
       ci.set_log_level_debug()
@@ -786,6 +786,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         _requirements_["IA_PS"] = None
         _requirements_["bias_PS"] = None
       if 1 == self.non_linear_emul:
+        _requirements_["ns"] = None
         _requirements_["omegab"] = None
         _requirements_["mnu"] = None
         _requirements_["w"] = None
@@ -834,6 +835,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
         _requirements_["IA_PS"] = None
         _requirements_["bias_PS"] = None
       if 1 == self.non_linear_emul:
+        _requirements_["ns"] = None
         _requirements_["omegab"] = None
         _requirements_["mnu"] = None
         _requirements_["w"] = None
