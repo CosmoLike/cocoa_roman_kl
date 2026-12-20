@@ -13,16 +13,16 @@
 #SBATCH --job-name=roman_klAcc
 #SBATCH --output=%x-%j.out
 #SBATCH --error=%x-%j.err
-# One node, 6 MPI ranks (tasks), at most 3 on each of its two sockets,
-# and 15 cores per rank for its OpenMP threads: 6 x 15 = 90 busy cores.
+# One node, 10 MPI ranks (tasks), at most 5 on each of its two sockets,
+# and 9 cores per rank for its OpenMP threads: 10 x 9 = 90 busy cores.
 # --mem=0 gives the job all the memory of the node. --exclusive keeps
 # other jobs off the node, so no other job uses the cores of the ranks
 # or slows the timed steps.
 #SBATCH --nodes=1
-#SBATCH --ntasks=6
-#SBATCH --ntasks-per-node=6
-#SBATCH --ntasks-per-socket=3
-#SBATCH --cpus-per-task=15
+#SBATCH --ntasks=10
+#SBATCH --ntasks-per-node=10
+#SBATCH --ntasks-per-socket=5
+#SBATCH --cpus-per-task=9
 #SBATCH --mem=0
 #SBATCH --exclusive
 # The time limit (hours:minutes:seconds). Slurm stops the job after 18
@@ -39,7 +39,7 @@
 #SBATCH --export=ALL
 
 # The roman_kl end-to-end test run on one 96-core node of the University of
-# Arizona cluster: 6 MPI ranks x 15 OpenMP threads where a step scales.
+# Arizona cluster: 10 MPI ranks x 9 OpenMP threads where a step scales.
 # Submit from the activated Cocoa/ folder (source start_cocoa.sh first):
 #
 #   sbatch projects/roman_kl/tests/data_vector/run_uofa.sbatch
@@ -91,8 +91,8 @@
   # use COCOA_RANKS MPI ranks of OMP_NUM_THREADS threads each
   #
   # One export sets and exports every NAME=VALUE word after it:
-  #   - OMP_NUM_THREADS: OpenMP threads per rank, the --cpus-per-task (15)
-  #   - COCOA_RANKS: MPI ranks, the --ntasks (6); run_end_to_end.sh
+  #   - OMP_NUM_THREADS: OpenMP threads per rank, the --cpus-per-task (9)
+  #   - COCOA_RANKS: MPI ranks, the --ntasks (10); run_end_to_end.sh
   #     reads it
   #   - OMP_DYNAMIC=FALSE: OpenMP may not lower the thread count itself
   #   - OMP_PLACES=cores, OMP_PROC_BIND=close: each thread stays on one
@@ -101,10 +101,10 @@
   #     linear-algebra libraries under NumPy (OpenBLAS, Intel MKL, Apple
   #     vecLib, NumExpr). Each one can start a thread pool of its own;
   #     1 keeps every rank at its OpenMP threads.
-  # Example: a rank bound to cores 0-14 runs its 15 OpenMP threads on
-  # cores 0, 1, ..., 14, one each. A NumPy matrix product inside that
+  # Example: a rank bound to cores 0-8 runs its 9 OpenMP threads on
+  # cores 0, 1, ..., 8, one each. A NumPy matrix product inside that
   # rank runs on one thread instead of adding threads on those cores.
-  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-15}" \
+  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-9}" \
     COCOA_RANKS="${SLURM_NTASKS:?}" \
     OMP_DYNAMIC=FALSE \
     OMP_PROC_BIND=close \

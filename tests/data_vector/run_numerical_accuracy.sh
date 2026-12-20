@@ -27,6 +27,7 @@ if begin_stage 2 "integration and projection accuracy"; then
   # 6 ranks of 15 threads in the three-per-socket layout of set_launcher
   # (CAP_BINDING=1, checked first by fourier_cap_preflight); otherwise it
   # keeps THREADS and at most 5 ranks:
+  #   Slurm, RANKS=10, THREADS=9   -> 6 x 15, CAP_BINDING=1
   #   Slurm, RANKS=6, THREADS=15   -> 6 x 15, CAP_BINDING=1
   #   Slurm, RANKS=18, THREADS=5   -> 6 x 15, CAP_BINDING=1
   #   no Slurm, RANKS=2, THREADS=4 -> 2 x 4

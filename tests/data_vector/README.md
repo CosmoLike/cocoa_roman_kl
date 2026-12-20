@@ -1134,8 +1134,10 @@ python projects/roman_kl/tests/data_vector/nonlimber_settings_scan.py --fourier-
 ```
 
 **Step :three:**: Run the scan. The end-to-end run also runs this step,
-among its selections; its 90-core allocation uses six MPI ranks with 15
-threads each.
+among its selections. When the end-to-end Slurm run uses at least 90
+cores for its parallel steps, the scan uses six MPI ranks with 15
+threads each, with three ranks per socket. The preflight checks this
+layout before the scan.
 
 ```bash
 mpirun -n 6 --bind-to none python -m mpi4py projects/roman_kl/tests/data_vector/nonlimber_settings_scan.py --fourier-cap-scan --mpi \
@@ -1657,30 +1659,32 @@ w0waCDM and CPL; and the FoM.
 
 [run_uofa.sbatch](run_uofa.sbatch) is an example SLURM script for the
 University of Arizona (UofA) cluster: one exclusive node with all available memory
-for 18 hours. Each socket runs 3 MPI ranks with 15 OpenMP threads each.
+for 18 hours. Each socket runs 5 MPI ranks with 9 OpenMP threads each
+for the steps that scale (90 cores total). The Fourier cap scan uses its own
+6-rank, 15-thread layout.
 Its `#SBATCH` lines pin the example UofA partition, qos and account; pass
 other values as `sbatch` options when the cluster needs them.
 
 For a batch job, follow the shared test units README of Cosmolike Core,
 FAQ "How do I run the data-vector tests on a cluster?", with
 `COCOA_PROJECT=roman_kl`: it covers the memory estimate, the results
-and resuming a run. Its interactive node uses another layout; for this
-project's layout, use the steps below.
+and resuming a run. For this project's interactive layout, use the steps
+below.
 
 **On an interactive node:**
 
 **Step :one:**: Allocate one node with the same layout.
 
 ```bash
-salloc --nodes=1 --ntasks=6 --ntasks-per-node=6 --ntasks-per-socket=3 \
-  --cpus-per-task=15 --exclusive --mem=0 --time=18:00:00
+salloc --nodes=1 --ntasks=10 --ntasks-per-node=10 --ntasks-per-socket=5 \
+  --cpus-per-task=9 --exclusive --mem=0 --time=18:00:00
 ```
 
-**Step :two:**: Set six MPI ranks, 15 OpenMP threads per rank and one
+**Step :two:**: Set ten MPI ranks, 9 OpenMP threads per rank and one
 BLAS thread.
 
 ```bash
-export COCOA_RANKS=6 OMP_NUM_THREADS=15 OMP_DYNAMIC=FALSE \
+export COCOA_RANKS=10 OMP_NUM_THREADS=9 OMP_DYNAMIC=FALSE \
   OMP_PROC_BIND=close OMP_PLACES=cores OPENBLAS_NUM_THREADS=1 \
   OPENBLAS_DEFAULT_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 ```

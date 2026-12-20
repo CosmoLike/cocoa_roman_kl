@@ -310,13 +310,16 @@ set_launcher () {
     return 0
   fi
 
-  # The six-rank Puma layout uses three teams per socket. Keep the same
-  # placement for the Fourier cap scan and all other six-rank steps.
+  # The ten-rank Puma layout uses five ranks per socket. The six-rank
+  # layout uses three ranks per socket for the Fourier cap scan and other
+  # steps with six ranks and 15 threads.
   #   - --bind-to core:overload-allowed: pin each rank to its cores. With
   #     more ranks than cores, mpirun still pins them (cores are shared)
   #     instead of stopping with an error.
   #   - --report-bindings: print the cores of each rank into the step log.
   #   - --rank-by slot: number the ranks 0, 1, 2, ... slot by slot.
+  #   - --map-by ppr:5:package:pe=9: 5 processes (ranks) per package,
+  #     each with 9 cores.
   #   - --map-by ppr:3:package:pe=15: 3 processes (ranks) per package (a
   #     package is one socket), each with 15 processing elements (pe),
   #     here 15 cores.
@@ -324,15 +327,17 @@ set_launcher () {
   #     node (a NUMA domain is a group of cores with its own nearby
   #     memory; a socket has one or more) and give each rank N cores, all
   #     in one domain.
-  # The ppr layout applies when the step sets CAP_BINDING=1 (the cap scan
-  # of run_numerical_accuracy.sh), or in a one-node Slurm job for a step
-  # of 6 ranks with STEP_THREADS=15. The braces { ...; } join the four
-  # tests of the Slurm case into one command, so || compares the whole
-  # group (the ; before } is required). Examples in a one-node Slurm job
-  # on a 96-core Puma node (two sockets):
-  #   6 ranks, STEP_THREADS=15 -> ppr: 3 ranks x 15 cores on each socket,
-  #                               6 x 15 = 90 pinned cores
-  #   1 rank,  STEP_THREADS=15 -> numa:pe=15
+  # The six-rank ppr layout applies when the step sets CAP_BINDING=1 (the
+  # cap scan of run_numerical_accuracy.sh). Both ppr layouts also apply
+  # in a one-node Slurm job when the ranks and threads match. The braces
+  # { ...; } join the four tests of the six-rank Slurm case into one
+  # command (the ; before } is required). Examples in a one-node Slurm
+  # job on a 96-core Puma node (two sockets):
+  #   10 ranks, STEP_THREADS=9 -> ppr: 5 ranks x 9 cores on each socket,
+  #                               10 x 9 = 90 pinned cores
+  #    6 ranks, STEP_THREADS=15 -> ppr: 3 ranks x 15 cores on each socket,
+  #                                6 x 15 = 90 pinned cores
+  #    1 rank,  STEP_THREADS=9 -> numa:pe=9
   # The BIND_NONE case above and macOS add none of these options.
   MPIRUN="${MPIRUN} --bind-to core:overload-allowed"
   MPIRUN="${MPIRUN} --report-bindings"
@@ -341,6 +346,9 @@ set_launcher () {
      { [ -n "${SLURM_JOB_ID:-}" ] && [ "${SLURM_JOB_NUM_NODES:-1}" = 1 ] &&
        [ "${1}" = 6 ] && [ "${STEP_THREADS:?}" = 15 ]; }; then
     MPIRUN="${MPIRUN} --map-by ppr:3:package:pe=15"
+  elif [ -n "${SLURM_JOB_ID:-}" ] && [ "${SLURM_JOB_NUM_NODES:-1}" = 1 ] &&
+       [ "${1}" = 10 ] && [ "${STEP_THREADS:?}" = 9 ]; then
+    MPIRUN="${MPIRUN} --map-by ppr:5:package:pe=9"
   else
     MPIRUN="${MPIRUN} --map-by numa:pe=${STEP_THREADS:?}"
   fi
@@ -607,13 +615,13 @@ PYTHON="${ROOTDIR:?}/.local/bin/python"
 # ${A-B}, without a colon, gives B only when A is unset; a set but empty
 # A stays empty, and the case below rejects it (${A:-B} would silently
 # replace it by B):
-#   COCOA_RANKS unset, SLURM_NTASKS=6 -> 6
-#   COCOA_RANKS unset, outside Slurm  -> 2
-#   COCOA_RANKS=4, SLURM_NTASKS=6     -> 4
+#   COCOA_RANKS unset, SLURM_NTASKS=10 -> 10
+#   COCOA_RANKS unset, outside Slurm   -> 2
+#   COCOA_RANKS=4, SLURM_NTASKS=10     -> 4
 #   COCOA_RANKS=""                    -> "", stopped by the case below
 # The case patterns: '' is the empty word, 0* a word that starts with 0,
-# *[!0-9]* a word with a character that is not a digit. So 6 passes;
-# "", 0, 06, -1 and 2.5 stop the run.
+# *[!0-9]* a word with a character that is not a digit. So 10 passes;
+# "", 0, 010, -1 and 2.5 stop the run.
 RANKS="${COCOA_RANKS-${SLURM_NTASKS-2}}"
 case "${RANKS}" in
   ''|0*|*[!0-9]*)
