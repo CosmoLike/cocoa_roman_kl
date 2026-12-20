@@ -1315,7 +1315,14 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Returns:
       ln L as a float, without the constant normalization term.
     """
-    return -0.5 * ci.compute_chi2(datavector)
+    # CARMA borrows the array during scoring. Keep its storage alive
+    # and supply an owned, aligned vector even for strided or read-only input.
+    theory = np.require(
+        datavector,
+        dtype=np.float64,
+        requirements=["C", "A", "W", "O"],
+    )
+    return -0.5 * ci.compute_chi2(datavector=theory)
 
   # ------------------------------------------------------------------------
   # ------------------------------------------------------------------------
