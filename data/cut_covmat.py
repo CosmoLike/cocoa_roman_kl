@@ -39,14 +39,19 @@ fname = args.input
 output_fname = args.output
 
 cov = np.loadtxt(fname, comments='#')
-# the header line split at spaces: ["#", name1, name2, ...]
+# Accept both "# name1" and older "#name1" covariance headers.
 with fname.open() as input_file:
-    first_line = input_file.readline().split()
+    header = input_file.readline().strip()
+if not header.startswith('#'):
+    raise ValueError(f"{fname}: expected a # parameter-name header")
+names = header[1:].split()
 
-# number of leading parameters kept (rows, columns and header names)
+# Number of leading parameters kept (rows, columns and header names).
 ndim = 5
+if len(names) < ndim or cov.ndim != 2 or min(cov.shape) < ndim:
+    raise ValueError(f"{fname}: need at least {ndim} names and matrix rows")
 cov = cov[:ndim, :ndim]
-newline = ' '.join(first_line[1:ndim+1])
+newline = ' '.join(names[:ndim])
 
 # np.savetxt writes the kept names back as a "# ..." header line
 output_fname.parent.mkdir(parents=True, exist_ok=True)
@@ -54,5 +59,5 @@ np.savetxt(
     output_fname,
     cov,
     header=newline,
-    comments='#',
+    comments='# ',
 )
