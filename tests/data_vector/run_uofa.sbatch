@@ -32,6 +32,7 @@
 # of one group on the University of Arizona cluster. Change all three
 # for another group or site.
 #SBATCH --partition=high_priority
+#SBATCH --exclude=r5u07n1,r5u08n1,r5u19n1,r5u20n1,r5u24n1
 #SBATCH --qos=user_qos_timeifler
 #SBATCH --account=timeifler
 # The job starts with the environment of the shell that ran sbatch, so

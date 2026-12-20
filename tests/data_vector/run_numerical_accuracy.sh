@@ -11,6 +11,21 @@ GENERATE="${TESTS_DIR:?}/generate_frozen_reference.py"
 ACCURACY="${DATA_VECTOR_DIR:?}/test_accuracy.py"
 STEP_THREADS="${THREADS:?}"
 
+# Check both groups before running any of the expensive numerical stages.
+# CASES lists below are shared with the corresponding per-probe steps.
+ORDINARY_CASES="shear 3x2pt 2x2pt"
+ORDINARY_CASES="${ORDINARY_CASES:?} shear_tatt 3x2pt_tatt 2x2pt_tatt"
+W0WA_CASES="w0wa_3x2pt"
+
+if [ "${STOP_STAGE:?}" -ge 2 ]; then
+  source "${CORE_DIR:?}/shared_test_units/verify_survey_threads.sh" \
+    ordinary "${THREADS:?}" ${ORDINARY_CASES:?} || return 1
+fi
+if [ "${STOP_STAGE:?}" -ge 6 ]; then
+  source "${CORE_DIR:?}/shared_test_units/verify_survey_threads.sh" \
+    w0wa "${THREADS:?}" ${W0WA_CASES:?} || return 1
+fi
+
 if begin_stage 1 "samples"; then
   source "${CORE_DIR:?}/shared_test_units/verify_survey_draws.sh" || return 1
   if [ "${WITH_FISHER}" = 1 ]; then
@@ -23,8 +38,8 @@ fi
 
 if begin_stage 2 "integration and projection accuracy"; then
   # The Fourier cap scan chooses its own ranks and threads; $(( )) is bash
-  # arithmetic. In a Slurm job with RANKS x THREADS of 90 or more it runs
-  # 6 ranks of 15 threads in the three-per-socket layout of set_launcher
+  # arithmetic. In a one-node Slurm job with RANKS x THREADS of 90 or more
+  # it runs 6 ranks of 15 threads in the three-per-socket layout of set_launcher
   # (CAP_BINDING=1, checked first by fourier_cap_preflight); otherwise it
   # keeps THREADS and at most 5 ranks:
   #   Slurm, RANKS=10, THREADS=9   -> 6 x 15, CAP_BINDING=1
@@ -34,7 +49,9 @@ if begin_stage 2 "integration and projection accuracy"; then
   #   no Slurm, RANKS=8, THREADS=2 -> 5 x 2
   CAP_RANKS="${RANKS:?}"
   CAP_THREADS="${THREADS:?}"
-  if [ -n "${SLURM_JOB_ID:-}" ] && [ "$((RANKS * THREADS))" -ge 90 ]; then
+  CAP_BINDING=0
+  if [ -n "${SLURM_JOB_ID:-}" ] && [ "${SLURM_JOB_NUM_NODES:-1}" = 1 ] &&
+     [ "$((RANKS * THREADS))" -ge 90 ]; then
     CAP_RANKS=6
     CAP_THREADS=15
     CAP_BINDING=1
@@ -42,7 +59,7 @@ if begin_stage 2 "integration and projection accuracy"; then
     CAP_RANKS=5
   fi
   STEP_THREADS="${CAP_THREADS:?}"
-  if [ "${CAP_BINDING:-}" = 1 ]; then
+  if [ "${CAP_BINDING:-}" = 1 ] && ! step_done fourier_cap_scan; then
     run_step fourier_cap_preflight "${CAP_RANKS:?}" \
       "${CORE_DIR:?}/shared_test_units/worker_process.py" --preflight "${PROJECT_DIR:?}" \
       --ranks "${CAP_RANKS:?}" --threads "${STEP_THREADS:?}" \
@@ -58,8 +75,7 @@ if begin_stage 2 "integration and projection accuracy"; then
   unset -v CAP_BINDING
   source "${DATA_VECTOR_DIR:?}/run_bias_study.sh" || return 1
   GROUP="ordinary"
-  CASES="shear 3x2pt 2x2pt"
-  CASES="${CASES:?} shear_tatt 3x2pt_tatt 2x2pt_tatt"
+  CASES="${ORDINARY_CASES:?}"
 
   # ${CASES:?} is unquoted on purpose, in every loop of this file: bash
   # splits it at the spaces, so the loop runs once per probe:
@@ -129,7 +145,7 @@ fi
 
 if begin_stage 6 "ΛCDM and w0wa"; then
   GROUP="w0wa"
-  CASES="w0wa_3x2pt"
+  CASES="${W0WA_CASES:?}"
 
   for PROBE in ${CASES:?}; do
     run_step "projections_${PROBE:?}" "${RANKS:?}" "${SURVEY:?}" \
@@ -207,4 +223,4 @@ if begin_stage 9 "accuracy figures"; then
     || warning "TEST FAILED: survey_figures"
 fi
 
-unset -v SURVEY GENERATE ACCURACY GROUP CASES PROBE
+unset -v ORDINARY_CASES W0WA_CASES SURVEY GENERATE ACCURACY GROUP CASES PROBE
