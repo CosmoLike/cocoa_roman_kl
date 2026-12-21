@@ -23,6 +23,7 @@
 // Python Binding
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <optional>
 #include <pybind11/numpy.h>
 namespace py = pybind11;
 
@@ -78,7 +79,8 @@ PYBIND11_MODULE(cosmolike_roman_kl_interface, m)
       [](double accuracy_boost, int integration_accuracy,
          double integration_accuracy_ss,
          double integration_accuracy_gs,
-         double integration_accuracy_gg) {
+         double integration_accuracy_gg,
+         std::optional<double> internal_accuracyboost) {
         cosmolike_interface::validate_accuracy_boost(
           accuracy_boost, integration_accuracy);
         cosmolike_interface::apply_cosmo2D_accuracy_boost(
@@ -92,7 +94,7 @@ PYBIND11_MODULE(cosmolike_roman_kl_interface, m)
         cosmolike_interface::apply_cosmo3D_accuracy_boost(
           accuracy_boost);
         cosmolike_interface::apply_pt_cfastpt_accuracy_boost(
-          accuracy_boost);
+          accuracy_boost, internal_accuracyboost);
         Ntable.random = cosmolike_interface::RandomNumber::get_instance().get();
         spdlog::debug("{}: {}", "init_accuracy_boost",
                   cosmolike_interface::errends);
@@ -102,7 +104,8 @@ PYBIND11_MODULE(cosmolike_roman_kl_interface, m)
       (py::arg("integration_accuracy") = 0).none(false),
       (py::arg("integration_accuracy_ss") = 1.0).none(false),
       (py::arg("integration_accuracy_gs") = 1.0).none(false),
-      (py::arg("integration_accuracy_gg") = 1.0).none(false)
+      (py::arg("integration_accuracy_gg") = 1.0).none(false),
+      py::kw_only(), py::arg("internal_accuracyboost") = py::none()
     );
 
   m.def("get_shear_quadrature_nodes", &get_shear_quadrature_nodes,
