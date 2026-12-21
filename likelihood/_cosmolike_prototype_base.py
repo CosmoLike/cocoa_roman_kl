@@ -580,7 +580,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       # is_linear=False: cosmolike uses the nonlinear P(k) it is handed
       # (True would force the linear spectrum everywhere)
       ci.init_cosmo_runmode(is_linear=False)
-      # the FKEM non-Limber cap (limits.LMAX_NOLIMBER): C_gg and C_gs
+      # the FKEM non-Limber cap (Ntable.LMAX_NOLIMBER): C_gg and C_gs
       # are non-Limber below it and Limber above; set at every
       # initialize so no previous likelihood's cap survives
       ci.init_lmax_nonlimber(lmax=int(getattr(
