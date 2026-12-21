@@ -294,9 +294,11 @@ def fisher_accuracy(settings):
     _FISHER_ACCURACY = dict(settings)
     try:
         ci.init_nonlimber_accuracy_boost(nonlimber_boost=settings["radial"])
-        ci.init_accuracy_boost(
+        cnu.set_notebook_accuracy(
+            ci,
             accuracy_boost=settings["native_global_boost"],
             integration_accuracy=settings["integration"],
+            internal_accuracyboost=_CONFIG["internal_accuracyboost"],
         )
         with nonlimber_derivative_mode(
             interface=ci,
@@ -310,12 +312,19 @@ def fisher_accuracy(settings):
             ci.init_nonlimber_accuracy_boost(
                 nonlimber_boost=float(_CONFIG["nonlimber_accuracyboost"]),
             )
-            ci.init_accuracy_boost(accuracy_boost=1.0, integration_accuracy=0)
+            cnu.set_notebook_accuracy(
+                ci,
+                accuracy_boost=1.0,
+                integration_accuracy=0,
+                internal_accuracyboost=_CONFIG["internal_accuracyboost"],
+            )
         else:
             ci.init_nonlimber_accuracy_boost(nonlimber_boost=previous["radial"])
-            ci.init_accuracy_boost(
+            cnu.set_notebook_accuracy(
+                ci,
                 accuracy_boost=previous["native_global_boost"],
                 integration_accuracy=previous["integration"],
+                internal_accuracyboost=_CONFIG["internal_accuracyboost"],
             )
 
 
@@ -689,15 +698,11 @@ def _set_state(
         interpolation_type=int(_CONFIG["photoz_interpolation_type"]),
         zmid_convention=int(_CONFIG["photoz_zmid_convention"]),
     )
-    # init_fpt_internal_boost comes first, as in the likelihood:
-    # init_accuracy_boost sets the C-FAST-PT internal grid fraction to
-    # base x CLAccuracyBoost, where base is the fraction it found at its
-    # first call in the process; a fraction set after init_accuracy_boost
-    # would discard the boost
-    ci.init_fpt_internal_boost(internal_boost=float(_CONFIG["internal_accuracyboost"]))
-    ci.init_accuracy_boost(
+    cnu.set_notebook_accuracy(
+        ci,
         accuracy_boost=CLAccuracyBoost,
         integration_accuracy=int(CLIntegrationAccuracy),
+        internal_accuracyboost=_CONFIG["internal_accuracyboost"],
     )
     if B1 is not None:
         ci.init_bias(bias_model=_CONFIG["bias_model"])
