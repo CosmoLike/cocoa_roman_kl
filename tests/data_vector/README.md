@@ -206,7 +206,7 @@ The shared test units README of Cosmolike Core, FAQ "What does each
 file of a data-vector folder do?", lists the standard files of a
 data-vector folder. Of that list, this folder keeps the run scripts,
 `test_examples.py`, `test_accuracy.py`, `test_matter_power.py`,
-`test_nonlimber.py`, `nonlimber_settings_scan.py`,
+`test_fastpt.py`, `test_nonlimber.py`, `nonlimber_settings_scan.py`,
 `nonlimber_joint_refinement.py`, `test_nonlimber_endpoint.py`, the two
 photo-z files, `test_nz_cache_roundtrip.py`, `test_cache_consistency.py`
 and `test_emul2.py`. Table 4 lists the files that run differently or
@@ -217,7 +217,8 @@ shared list or that it does not hold.
 
 | File | What it does |
 | --- | --- |
-| [test_matter_power.py](test_matter_power.py) | Also compare the C and Python perturbation (FAST-PT) calculations, in place of `test_fastpt.py`. |
+| [test_matter_power.py](test_matter_power.py) | Also compare the C and Python FAST-PT data-vector predictions over the alignment sweep. |
+| [test_fastpt.py](test_fastpt.py) | Compare the unprojected C and Python FAST-PT kernels using identical linear-power inputs. |
 | [test_nonlimber.py](test_nonlimber.py) | Split the shear and galaxy–shear spectra at a wavenumber cut and check the retained multipole bands, in place of the clustering cut. |
 | [nonlimber_settings_scan.py](nonlimber_settings_scan.py) | Compare the clustering caps and engines (Table 16) and run the Fourier cap scan against cap 5000. |
 | [test_emul2.py](test_emul2.py) | Check the EMUL2 providers of the examples and run the E1–E5 emulator comparisons. |
