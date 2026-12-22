@@ -88,7 +88,7 @@
     "projects/roman_kl/tests/baseline_yamls/EXAMPLE_EMUL2_EVALUATE1.yaml": "82a36dacbdf820815f8b2191cb880e7608e7cb5c9a79d6f3875a8edb55f43864",
     "projects/roman_kl/tests/fisher_reference/benchmark.yaml": "04beccbfd1151c6cd10832bb4ba1eaf853113af2fa59bc11be88cf7acf66b42a",
     "projects/roman_kl/tests/fisher_reference/bounded_covariance.txt": "84293e3c641e3d2775961659001f4a48dcc435f5124a6411c2cdec67f5e2ca02",
-    "projects/roman_kl/tests/fisher_reference/reference.json": "75c609beea2ff33615209be3f2a9bb2123cda4c03f4098be574acdcbb4719ddf"
+    "projects/roman_kl/tests/fisher_reference/reference.json": "9675079bf09bd912e5369978976e54d52e7fef177ac8ca0aea98cd5d90fe5b2c"
   },
   "joint_95_limit": 40.113272069413625,
   "matched_EMUL2_example": "EXAMPLE_EMUL2_EVALUATE1.yaml",
