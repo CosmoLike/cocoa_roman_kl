@@ -215,9 +215,10 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     self.data_vector_file = ini.relativeFileName('data_file')
     self.cov_file = ini.relativeFileName('cov_file')
     self.mask_file = ini.relativeFileName('mask_file')
-    self.lens_file = ini.relativeFileName('nz_lens_file')
     self.source_file = ini.relativeFileName('nz_source_file')
-    self.lens_ntomo = ini.int("lens_ntomo")
+    self.lens_ntomo = ini.int("lens_ntomo", 0)
+    self.lens_file = (ini.relativeFileName('nz_lens_file')
+                      if self.lens_ntomo > 0 else "")
     self.source_ntomo = ini.int("source_ntomo")
     self.ncl = ini.int("n_cl")
     self.lmin = ini.int("l_min")
@@ -606,7 +607,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
             source_multihisto_file = self.source_file,
             source_ntomo = int(self.source_ntomo),
         )
-        ci.init_lens_sample_size(int(self.lens_ntomo))
+        if self.lens_ntomo > 0:
+          ci.init_lens_sample_size(int(self.lens_ntomo))
         ci.init_source_sample_size(int(self.source_ntomo))
         ci.init_ntomo_powerspectra() # must be called after set_source/lens_size  
       else:
