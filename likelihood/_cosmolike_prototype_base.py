@@ -120,6 +120,9 @@ def with_omp_threads(fn):
 # params_lens.yaml)
 survey = "ROMAN_KL"
 
+ACTIVE_LIKELIHOOD_ID = None
+
+
 class _cosmolike_prototype_base(DataSetLikelihood):
   """Cobaya likelihood shared by every roman_kl probe combination.
 
@@ -340,6 +343,8 @@ class _cosmolike_prototype_base(DataSetLikelihood):
 
     # cosmolike keeps its configuration in C global variables, which the
     # init_* calls below fill once
+    global ACTIVE_LIKELIHOOD_ID
+    ACTIVE_LIKELIHOOD_ID = id(self)
     ci.initial_setup()
     ci.init_probes(possible_probes=self.probe)
     ci.init_binning(
@@ -1315,6 +1320,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     Returns:
       ln L as a float, without the constant normalization term.
     """
+    if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
+      raise LoggedError(
+          self.log,
+          "CosmoLike state belongs to another likelihood instance",
+      )
     # CARMA borrows the array during scoring. Keep its storage alive
     # and supply an owned, aligned vector even for strided or read-only input.
     theory = np.require(
@@ -1353,6 +1363,11 @@ class _cosmolike_prototype_base(DataSetLikelihood):
       (internal_get_datavector). use_emulator = 1 raises LoggedError:
       the emulator data-vector path is not implemented in this project.
     """
+    if self is not None and ACTIVE_LIKELIHOOD_ID != id(self):
+      raise LoggedError(
+          self.log,
+          "CosmoLike state belongs to another likelihood instance",
+      )
     if 1 == self.use_emulator:
       # The emulator data-vector path was never ported to this project:
       # returning a placeholder here would feed a zero data vector to the
