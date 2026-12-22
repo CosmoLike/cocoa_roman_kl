@@ -1884,8 +1884,9 @@ def get_ddv_dkit(
 ):
     """Return the derivative of get_dv via derivkit (cnu.get_ddv_dkit).
 
-    derivkit fits polynomials through adaptively chosen samples and
-    differentiates the fit, so numerical noise averages out.
+    derivkit fits a straight line through samples near the fiducial
+    point. Its steps can be too small for a parameter whose fiducial is
+    zero; see cnu.get_ddv_dkit before using such a derivative.
 
     Arguments:
       index, CV, AccuracyBoost = as in get_ddv.
