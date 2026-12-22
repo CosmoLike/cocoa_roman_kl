@@ -515,7 +515,7 @@ class _cosmolike_prototype_base(DataSetLikelihood):
     # use_emulator: 0 = CAMB supplies P(k), growth and distances; 2 =
     # hybrid, trained emulators supply them (the EXAMPLE_EMUL2 yamls); 1 =
     # emulators would supply the whole data vector, a mode this Fourier
-    # project does not complete (get_datavector returns 0.0 for it)
+    # project does not complete (get_datavector raises LoggedError for it)
     if 1 == self.use_emulator:
       ci.init_redshift_distributions_from_files(
           lens_multihisto_file=self.lens_file,
